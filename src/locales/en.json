@@ -14,7 +14,8 @@
     "settings": "Settings",
     "left": "{{left}} of {{limit}} searches left",
     "leftHint": "YouTube gives you a free number of searches each day. It fills up again at midnight Pacific time. Looking at things you already loaded is always free.",
-    "channel": "My channel"
+    "channel": "My channel",
+    "tools": "More tools"
   },
   "home": {
     "title": "What will your channel be about?",
@@ -1195,5 +1196,28 @@
     },
     "searchOf": "({{number}} of {{total}})",
     "wait": "Please keep this page open. With a free AI it can take a little longer."
+  },
+  "tools": {
+    "intro": "Your plan is ready? These other apps from the maker of OpenNiche help you turn it into a video.",
+    "open": "See the offer",
+    "note": "OpenNiche is free and works without these apps. They are separate, and some parts of them cost money. OpenNiche sends them nothing about you.",
+    "when": {
+      "musatts": "For the voice",
+      "vidoptimus": "For the video",
+      "clipsonic": "For Shorts",
+      "scribeforge": "For text and subtitles"
+    },
+    "text": {
+      "musatts": "Turns your script into a natural voice on your own computer. Good if you do not want to record yourself.",
+      "vidoptimus": "Turns your script into a finished video, with pictures, voice and captions. Good for channels without a face.",
+      "clipsonic": "Finds the best moments in your long video and turns them into Shorts with captions.",
+      "scribeforge": "Turns speech in audio and video into text and subtitles, in more than 100 languages."
+    },
+    "cost": {
+      "musatts": "Free version, or pay once for everything. For Windows and Mac.",
+      "vidoptimus": "Free trial, then paid. For Windows and Mac.",
+      "clipsonic": "Free trial, then pay once. For Windows and Mac.",
+      "scribeforge": "Free version with limits, or pay once. For Windows and Mac."
+    }
   }
 }

@@ -19,7 +19,9 @@ The pictures show made-up videos and channels. The grey boxes are where YouTube'
 
 ## 1. Start the app
 
-There are no installers yet, so you start the app from its source code. You do steps 1 and 2 only once.
+**On Windows:** download the file that ends in `-setup.exe` from the [latest release](https://github.com/liaqateagle/OpenNiche/releases/latest), open it and follow the steps. If Windows warns you, read [what to do](problems.md#windows-warns-about-the-installer).
+
+**On macOS and Linux:** build the app on your own computer.
 
 1. Install [Git](https://git-scm.com/downloads), [Node.js](https://nodejs.org) 22 or newer, [Rust](https://rustup.rs), and the [Tauri system requirements](https://v2.tauri.app/start/prerequisites/) for your computer.
 2. Open a terminal and run:
@@ -30,15 +32,17 @@ There are no installers yet, so you start the app from its source code. You do s
    npm install
    ```
 
-3. Start the app from the `OpenNiche` folder:
+3. Build the installer. This takes several minutes:
 
    ```sh
-   npm run app
+   npm run tauri build
    ```
 
-The first start takes several minutes. Later starts are much faster.
+4. Open the installer in `src-tauri/target/release/bundle`.
 
-Only want to look? `npm run demo` opens the app in your browser with made-up data. It needs no Rust and no keys.
+You can also start the app without an installer, with `npm run app`.
+
+Only want to look? In the same folder, `npm run demo` opens the app in your browser with made-up data. It needs no Rust and no keys.
 
 ## 2. Set it up
 
@@ -197,6 +201,12 @@ Paste the link of a channel, or type its name like `@name`, and press **Show it*
 ![News about a changed title](../images/channels-news.png)
 
 There is also a [browser extension](../../extension/README.md) that sends a video or channel from your browser to the app.
+
+### More tools
+
+This page shows four other apps from the maker of OpenNiche, for the work after planning: voice, video, Shorts and subtitles. They are separate, and their full versions cost money. You do not need them to use OpenNiche.
+
+![The page with four other apps](../images/tools.png)
 
 ## 8. Settings
 

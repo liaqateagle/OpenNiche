@@ -127,6 +127,9 @@ const appInfoSchema = z.object({
   program: z.string(),
 })
 
+/** Other apps by the maker of OpenNiche. */
+export type ToolId = 'musatts' | 'vidoptimus' | 'clipsonic' | 'scribeforge'
+
 export type LinkName =
   | 'google_project'
   | 'google_api'
@@ -134,6 +137,7 @@ export type LinkName =
   | 'youtube_terms'
   | 'google_privacy'
   | `keys_${Exclude<ProviderId, 'custom'>}`
+  | `tool_${ToolId}`
 
 /** `null` means that YouTube does not show the number. It is not zero. */
 const count = z.number().nullable()

@@ -14,6 +14,7 @@ import { OnboardingPage } from '../features/onboarding/OnboardingPage'
 import { DraftPage } from '../features/planner/DraftPage'
 import { PlannerPage } from '../features/planner/PlannerPage'
 import { SettingsPage } from '../features/settings/SettingsPage'
+import { ToolsPage } from '../features/tools/ToolsPage'
 import { TopicPage } from '../features/topics/TopicPage'
 import { TopicsPage } from '../features/topics/TopicsPage'
 import './i18n'
@@ -70,6 +71,7 @@ function Screens() {
           <Route path="channels/:id" element={<ChannelPage />} />
           <Route path="planner/:tab?" element={<PlannerPage />} />
           <Route path="planner/draft/:id" element={<DraftPage />} />
+          <Route path="tools" element={<ToolsPage />} />
           <Route path="help" element={<HelpPage />} />
           <Route path="settings/:tab?" element={<SettingsPage settings={settings.data} />} />
           <Route path="*" element={<Navigate to="/" replace />} />

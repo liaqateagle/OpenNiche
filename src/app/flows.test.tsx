@@ -51,6 +51,23 @@ afterEach(stopFakeBackend)
 
 const queryField = () => screen.findByLabelText('What are you looking for?')
 
+describe('more tools', () => {
+  it('opens an offer only when its button is pressed', async () => {
+    const opened: unknown[] = []
+    fake.handlers.link_open = ({ name }) => {
+      opened.push(name)
+      return null
+    }
+    const user = open('#/tools')
+    const offers = await screen.findAllByRole('button', { name: /^See the offer/ })
+    expect(offers).toHaveLength(4)
+    expect(screen.getByText(/OpenNiche is free and works without these apps/)).toBeVisible()
+    expect(opened).toEqual([])
+    await user.click(await button('See the offer: ClipSonic'))
+    await waitFor(() => expect(opened).toEqual(['tool_clipsonic']))
+  })
+})
+
 describe('searching and saving', () => {
   it('searches, narrows the results, saves and finds the video again', async () => {
     const user = open('#/library/search')

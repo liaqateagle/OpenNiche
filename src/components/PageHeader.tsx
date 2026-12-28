@@ -8,6 +8,7 @@ import {
   Lightbulb,
   Search,
   Settings,
+  Sparkles,
   Users,
   type LucideIcon,
 } from 'lucide-react'
@@ -25,6 +26,7 @@ export const sections = {
   saved: { icon: Library, look: 'bg-search text-on-search' },
   channel: { icon: Users, look: 'bg-channel text-on-channel' },
   plan: { icon: CalendarDays, look: 'bg-plan text-on-plan' },
+  tools: { icon: Sparkles, look: 'bg-idea text-on-idea' },
   help: { icon: CircleHelp, look: 'bg-selected text-accent' },
   settings: { icon: Settings, look: 'bg-hover text-ink' },
 } as const satisfies Record<string, { icon: LucideIcon; look: string }>

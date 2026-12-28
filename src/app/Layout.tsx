@@ -11,7 +11,16 @@ import { SentItems } from './SentItems'
 interface Item {
   to: string
   key:
-    'home' | 'niches' | 'topics' | 'search' | 'saved' | 'channels' | 'planner' | 'help' | 'settings'
+    | 'home'
+    | 'niches'
+    | 'topics'
+    | 'search'
+    | 'saved'
+    | 'channels'
+    | 'planner'
+    | 'tools'
+    | 'help'
+    | 'settings'
   section: Section
   /** Other addresses that belong to this entry. */
   also?: string[]
@@ -38,6 +47,7 @@ const groups: { title?: 'channel' | 'youtube'; items: Item[] }[] = [
   },
 ]
 const bottom: Item[] = [
+  { to: '/tools', key: 'tools', section: 'tools' },
   { to: '/help', key: 'help', section: 'help' },
   { to: '/settings', key: 'settings', section: 'settings' },
 ]

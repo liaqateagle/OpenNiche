@@ -1,6 +1,6 @@
 # Privacy
 
-OpenNiche runs on your computer. The project has no server, no accounts, no ads and no tracking, so its developers receive nothing about you.
+OpenNiche runs on your computer. The project has no server, no accounts and no tracking, so its developers receive nothing about you.
 
 ## What is stored on your computer
 
@@ -14,6 +14,8 @@ OpenNiche runs on your computer. The project has no server, no accounts, no ads 
 - **To the AI provider you choose:** your key for that provider and the text needed for the task, such as video titles. Its own terms and privacy policy apply. On Gemini's free tier, Google may use what you send to improve its products, and people may review it. Ollama on your own computer sends nothing away.
 
 Nothing is sent to an AI provider if you do not connect one.
+
+The page **More tools** shows other apps from the maker of OpenNiche. It loads nothing from the internet and sends nothing. If you press **See the offer**, the website opens in your browser and has its own privacy policy.
 
 - **To an AI assistant, only if you allow it:** Settings → App can let an assistant on your computer, such as Claude Desktop, use OpenNiche. It is off at first. The assistant can read your niches, topics and loaded videos, and its provider then receives what it reads. It cannot read your keys.
 

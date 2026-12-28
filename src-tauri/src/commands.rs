@@ -723,6 +723,10 @@ fn link(name: &str) -> Option<&'static str> {
         "keys_claude" => "https://platform.claude.com/settings/keys",
         "keys_openai" => "https://platform.openai.com/api-keys",
         "keys_ollama" => "https://ollama.com/download",
+        "tool_musatts" => "https://musatts.com/offer",
+        "tool_vidoptimus" => "https://vidoptimus.com/offer",
+        "tool_clipsonic" => "https://clipsonic.app/offer",
+        "tool_scribeforge" => "https://scribeforge.app/offer",
         _ => return None,
     })
 }
@@ -927,9 +931,12 @@ mod tests {
     }
 
     #[test]
-    fn every_cloud_provider_has_a_key_page() {
+    fn every_provider_and_tool_has_a_page() {
         for provider in PROVIDERS.iter().filter(|p| p.id != "custom") {
             assert!(link(&format!("keys_{}", provider.id)).is_some());
+        }
+        for tool in ["musatts", "vidoptimus", "clipsonic", "scribeforge"] {
+            assert!(link(&format!("tool_{tool}")).unwrap().ends_with("/offer"));
         }
         assert!(link("https://example.com").is_none());
     }
