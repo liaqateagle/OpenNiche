@@ -9,3 +9,5 @@ reference/
 *.sqlite*
 *.db
 .DS_Store
+
+src-tauri/gen/

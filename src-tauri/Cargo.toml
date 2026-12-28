@@ -1,0 +1,26 @@
+[package]
+name = "openniche"
+version = "0.0.1"
+description = "Free, open source desktop app for YouTube niche and topic research"
+license = "GPL-3.0-only"
+edition = "2021"
+publish = false
+
+[lib]
+name = "openniche_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[dependencies]
+rusqlite = { version = "0.44.0", features = ["bundled", "backup"] }
+serde = { version = "1.0.230", features = ["derive"] }
+tauri = { version = "2", features = [] }
+tauri-plugin-single-instance = "2"
+tauri-plugin-window-state = "2"
+thiserror = "2.0.27"
+
+[dev-dependencies]
+serde_json = "1.0.157"
+tempfile = "3.27.0"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
