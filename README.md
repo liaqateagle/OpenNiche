@@ -2,9 +2,9 @@
 
 <img src="public/icon.svg" alt="" width="88" />
 
-# OpenNiche
+# OpenNiche: free YouTube niche finder and video idea tool
 
-**Find your YouTube niche, get video ideas, and plan your next video.**
+**Find a YouTube niche, get video ideas from real videos, and write the plan and script for your next video.**
 
 Free and open source, for Windows, macOS and Linux.
 
@@ -18,6 +18,22 @@ Free and open source, for Windows, macOS and Linux.
 </div>
 
 > **New:** version 0.1.0 is the first release. [Download it for Windows](https://github.com/liaqateagle/OpenNiche/releases/latest), or [build it yourself](#macos-and-linux) on macOS and Linux.
+
+## What is OpenNiche?
+
+OpenNiche is a free, open source desktop app for YouTube creators. It helps with the three hardest questions: **What should my channel be about? What should I film next? What do I say in the video?**
+
+You type a subject you like, or paste the link of your channel. OpenNiche searches YouTube through the official YouTube Data API, and an AI of your choice sorts the videos it finds into small, clear niches. Every niche and every idea shows the real videos behind it, so you can look for yourself and do not have to trust the AI blindly.
+
+There is no subscription and no account. You use your own free YouTube key and your own AI key, and your research stays on your computer.
+
+### Who is it for?
+
+- **New creators** who do not know what their channel should be about
+- **Creators with a channel** who have run out of video ideas
+- **Faceless channels** that need subjects which work without showing a face
+- **People who make videos in other languages**, who want to see what works in one language and is missing in theirs
+- **Anyone doing YouTube research** who wants to search, sort, compare and save videos in one place
 
 ## How it works
 
@@ -41,13 +57,46 @@ Go through title, plan, script and a last check. The AI writes a first version, 
 
 The pictures show made-up data. [See every page in the full guide.](docs/guides/how-to-use.md)
 
-## What else it can do
+## Features
 
-- **Search YouTube**, narrow the results and save good videos with notes
-- **Read comments** and find the questions viewers ask
-- **Follow channels** and hear about new videos and changed titles
-- **Plan** your videos in a calendar
-- **Work without AI**, if you prefer to do it by hand
+### YouTube niche research
+
+- Start from an interest, or from a channel you already have
+- Say who should watch, the language and country, your time, your budget, and if you want to show your face
+- See who watches each niche, why it may suit you, what could be difficult and what the app does not know
+- Compare niches side by side, join them, or look deeper into one
+- Choose the searches yourself if you want full control
+
+### Video ideas
+
+- Get 10 ideas for your niche, each with an angle, a first sentence, steps and the videos behind it
+- Find the questions viewers ask in the comments, and turn them into videos
+- Check if your idea is similar to videos you already loaded
+- Compare a subject in two languages
+- Keep all ideas on one board, from idea to published
+
+### Video planning and scripts
+
+- Go step by step through title, plan, script, a last check and what you learned
+- Get title suggestions, a first plan and a first script from the AI, then make them your own
+- Check the title, description, tags and first 30 seconds with simple rules
+- Plan your videos in a calendar with reminders, and save it for your phone or Google Calendar
+- Paste the text of a good video and learn how it is built
+
+### YouTube search and channels
+
+- Search by date, length, country and language, then narrow the results by views, subscribers or channel age
+- Save videos with folders, notes and labels, and export them as a table (CSV)
+- Follow channels and searches, and hear about new videos and changed titles
+- Compare up to 5 channels
+- Turn on estimates to see which videos did better than usual for their channel. They are off at first. [Read about the risk](docs/guides/how-to-use.md#estimates)
+
+### Your choice of AI
+
+- Works with **Groq, Gemini, DeepSeek, OpenRouter, Claude, OpenAI and Ollama**, or another service that works like OpenAI's
+- With **Ollama**, the AI runs on your own computer
+- Searching, saving and planning also work **without any AI**
+- An assistant such as Claude Desktop can use your research through MCP, if you allow it
 
 ## What you need
 
@@ -109,7 +158,43 @@ They are separate apps for Windows and Mac. All of them can be tried for free, a
 
 Read more in [Privacy](PRIVACY.md) and [Terms](TERMS.md).
 
-The app can also show its own estimates, such as which videos did better than usual. They are off until you turn them on, because YouTube has not approved them. [Read about the risk first.](docs/guides/how-to-use.md#estimates)
+## Common questions
+
+### Is OpenNiche really free?
+
+Yes. The app is free and open source. YouTube gives you 100 free searches a day. Some AI companies, such as Groq and Gemini, are free up to a limit. Others cost money, and you pay them directly.
+
+### How do I find a good YouTube niche?
+
+Start with a subject you know or like, and make it smaller. "Cooking" is too wide. "Cheap dinners for students" is a niche. Then look at real videos: if small channels get many views, people want more of it. OpenNiche collects these videos for you. It cannot promise success, because that depends on your videos.
+
+### Can I use it for a faceless YouTube channel?
+
+Yes. Open **More about me** and choose **Without showing my face**. The niches and ideas then take this into account.
+
+### Do I need to know how to code?
+
+Not on Windows: download the installer and follow the steps. On macOS and Linux you type a few commands to build the app.
+
+### Why do I need my own YouTube key?
+
+The key lets the app search YouTube in your name, with your own free daily limit. It takes about 5 minutes to get one. [Follow the steps.](docs/guides/youtube-key.md)
+
+### Does it work in other languages?
+
+You can search for videos in other languages, and the AI writes video titles and scripts in the language of your channel. The menus and explanations are in English for now.
+
+### Does it download or upload videos?
+
+No. It only reads information about videos through YouTube's official API. You film and upload your videos yourself.
+
+### Something does not work. What now?
+
+Read [When something goes wrong](docs/guides/problems.md), or [open an issue](https://github.com/liaqateagle/OpenNiche/issues).
+
+## Built with
+
+[Tauri 2](https://tauri.app), Rust, React, TypeScript and SQLite. The app is small: the Windows installer is about 5 MB.
 
 ## Help build it
 
