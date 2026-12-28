@@ -138,6 +138,7 @@ function layout({ file, title, about, body, data }) {
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>${escape(title)}</title>
 <meta name="description" content="${escape(about)}" />
+<meta name="google-site-verification" content="bYhWcV_1CxJjEK05kvDzS5bNq8mzMl6MxPdq6jWx76k" />
 <link rel="canonical" href="${url}" />
 <link rel="icon" href="icon.svg" type="image/svg+xml" />
 <link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin />
