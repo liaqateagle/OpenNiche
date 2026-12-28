@@ -72,6 +72,12 @@ it('explains every error code that Rust can send', () => {
     const pattern = /(?:(?:AppError|Self)::new|retryable)\(\s*"([a-z_]+)"|code: "([a-z_]+)"/g
     for (const match of code.matchAll(pattern)) codes.add(match[1] ?? match[2] ?? '')
   }
+  for (const file of ['backend.ts', 'ai/run.ts', 'ai/tasks.ts']) {
+    const code = readFileSync(`src/core/${file}`, 'utf8')
+    for (const match of code.matchAll(/new BackendError\(\s*'([a-z_]+)'/g))
+      codes.add(match[1] ?? '')
+  }
+  expect(codes).toContain('ai_bad_answer')
   expect(codes).toContain('youtube_key_invalid')
   expect(codes).toContain('offline_midway')
   const missing = [...codes].filter((code) => !Object.hasOwn(en.error, code))

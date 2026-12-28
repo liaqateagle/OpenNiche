@@ -12,6 +12,8 @@ export function startFakeBackend(settings: Record<string, string> = {}) {
       onboarding: 'done',
       search_limit: '100',
       unit_limit: '10000',
+      ai_timeout: '5',
+      ai_answer_limit: '0',
       ai_provider: 'none',
       'ai_address.ollama': 'http://localhost:11434/v1',
       'ai_address.custom': '',

@@ -4,9 +4,11 @@ import { Navigate, NavLink, useParams } from 'react-router'
 import { useAppInfo, useConnections, useSetTheme } from '../../app/queries'
 import { ErrorState, Loading } from '../../components/states'
 import { Card, ExternalLink, PageTitle } from '../../components/ui'
-import { themes, type Connections, type Settings, type Theme } from '../../core/backend'
+import { modelOf, themes, type Connections, type Settings, type Theme } from '../../core/backend'
 import { AiConnect } from '../connect/AiConnect'
 import { YoutubeConnect } from '../connect/YoutubeConnect'
+import { AiLimits } from './AiLimits'
+import { AiTest } from './AiTest'
 import { DataSettings } from './DataSettings'
 import { QuotaSettings } from './QuotaSettings'
 
@@ -41,11 +43,20 @@ export function SettingsPage({ settings }: { settings: Settings }) {
           </>
         )}
         {tab === 'ai' && (
-          <Card title={t('ai.title')}>
-            <WithConnections>
-              {(data) => <AiConnect connections={data} settings={settings} />}
-            </WithConnections>
-          </Card>
+          <>
+            <Card title={t('ai.title')}>
+              <WithConnections>
+                {(data) => <AiConnect connections={data} settings={settings} />}
+              </WithConnections>
+            </Card>
+            {modelOf(settings, settings.ai_provider) && (
+              <AiTest
+                key={settings.ai_provider + modelOf(settings, settings.ai_provider)}
+                provider={settings.ai_provider}
+              />
+            )}
+            <AiLimits settings={settings} />
+          </>
         )}
         {tab === 'data' && <DataSettings />}
         {tab === 'app' && <ThemeSettings theme={settings.theme} />}

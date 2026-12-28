@@ -165,6 +165,52 @@ describe('AI settings', () => {
   })
 })
 
+describe('AI test', () => {
+  const ready = { ai_provider: 'groq', 'ai_model.groq': 'fast-model' }
+
+  it('is offered only when a model is chosen', async () => {
+    open('#/settings/ai')
+    expect(await screen.findByText('AI provider')).toBeVisible()
+    expect(screen.queryByText('Try your AI')).toBeNull()
+  })
+
+  it('shows what the model found', async () => {
+    const user = open('#/settings/ai', ready)
+    const words = { name: 'Old kitchens', description: 'Food.', audience: 'All.', fit: '' }
+    const lists = { formats: [], risks: [], searches: [], unsure: '', evidence: ['v1', 'v2'] }
+    backend.handlers.ai_ask = () => ({
+      text: JSON.stringify({ niches: [{ ...words, ...lists }] }),
+      provider: 'groq',
+      model: 'fast-model',
+      inputTokens: 1000,
+      outputTokens: 234,
+    })
+    await user.click(await button('Run the test'))
+    expect(await screen.findByText('Old kitchens')).toBeVisible()
+    expect(screen.getByText('Based on 2 videos')).toBeVisible()
+    expect(screen.getByText('Tokens: 1,234')).toBeVisible()
+  })
+
+  it('can be stopped, and says how long to wait', async () => {
+    const user = open('#/settings/ai', ready)
+    let stop: (reason: unknown) => void = () => undefined
+    backend.handlers.ai_ask = () => new Promise((_, reject) => (stop = reject))
+    backend.handlers.job_cancel = () => {
+      stop({ code: 'cancelled', message: '', retryable: false })
+      return null
+    }
+    await user.click(await button('Run the test'))
+    await user.click(await button('Stop'))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Stopped.')
+
+    backend.handlers.ai_ask = () => {
+      throw { code: 'ai_rate_limited', message: '', retryable: true, retryAfter: 7 }
+    }
+    await user.click(await button('Run the test'))
+    expect(await screen.findByText(/Wait 7 seconds/)).toBeVisible()
+  })
+})
+
 describe('other settings', () => {
   it('apply and save the theme', async () => {
     const user = open('#/settings/app')

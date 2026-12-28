@@ -1,0 +1,290 @@
+import { z } from 'zod'
+import expandSearchesPrompt from '../../../prompts/expand_searches.md?raw'
+import findNichesPrompt from '../../../prompts/find_niches.md?raw'
+import findTopicsPrompt from '../../../prompts/find_topics.md?raw'
+import viewerQuestionsPrompt from '../../../prompts/viewer_questions.md?raw'
+import { BackendError } from '../backend'
+import { cleanList, removeClaims, resolveRefs, uniqueList } from './clean'
+import { dataBudget, fit, shorten } from './prompt'
+import { runTask, type TaskOptions } from './run'
+
+const text = z.string().trim().min(1)
+const list = z.array(z.string())
+
+/** The only parts of a video that are sent to an AI provider. */
+export interface AiVideo {
+  id: string
+  title: string
+  channel: string
+  /** Such as 2026-01-31. */
+  date: string
+  description: string
+}
+
+export interface AiComment {
+  id: string
+  videoId: string
+  text: string
+}
+
+export interface Languages {
+  /** The language of the videos. */
+  content: string
+  /** The language of the explanations. */
+  answer: string
+}
+
+export interface CreatorProfile {
+  interest: string
+  audience?: string
+  region?: string
+  style?: 'faceless' | 'on camera' | 'either'
+  budget?: string
+  skills?: string
+  timePerWeek?: string
+  avoid?: string
+}
+
+/** How much of the data the AI read. */
+export interface Coverage {
+  used: number
+  total: number
+}
+
+// Short refs instead of IDs: models copy them without mistakes, and they are cheaper.
+function numbered<T>(items: readonly T[], letter: string) {
+  return new Map(items.map((item, index) => [`${letter}${index + 1}`, item]))
+}
+
+function videoData(videos: readonly AiVideo[], provider: string) {
+  const toSend = (video: AiVideo, ref = 'v000') => ({
+    ref,
+    title: video.title,
+    channel: video.channel,
+    date: video.date,
+    description: shorten(video.description, 160),
+  })
+  const used = numbered(
+    fit(videos, dataBudget(provider), (video) => toSend(video)),
+    'v',
+  )
+  return {
+    refs: used,
+    data: [...used].map(([ref, video]) => toSend(video, ref)),
+    coverage: { used: used.size, total: videos.length } satisfies Coverage,
+  }
+}
+
+const noEvidence = () =>
+  new BackendError('ai_no_evidence', 'No answer was supported by the videos', true)
+
+// ---------------------------------------------------------------- searches
+
+const searchesAnswer = z.object({
+  searches: z.array(z.object({ text, reason: z.string() })).min(1),
+})
+
+export async function expandSearches(
+  profile: CreatorProfile,
+  count: number,
+  languages: Languages,
+  options?: TaskOptions,
+) {
+  const { answer, ...run } = await runTask(
+    {
+      name: 'expand_searches',
+      prompt: expandSearchesPrompt,
+      answer: searchesAnswer,
+      input: { ...profile, contentLanguage: languages.content, count },
+      answerLanguage: languages.answer,
+    },
+    options,
+  )
+  const seen = new Set<string>()
+  const different = answer.searches.filter(({ text }) => {
+    const known = seen.has(text.toLowerCase())
+    seen.add(text.toLowerCase())
+    return !known
+  })
+  const searches = different.slice(0, count).map((search) => ({
+    text: shorten(search.text, 100),
+    reason: removeClaims(search.reason),
+  }))
+  return { ...run, searches }
+}
+
+// ------------------------------------------------------------------ niches
+
+const nichesAnswer = z.object({
+  niches: z.array(
+    z.object({
+      name: text,
+      description: text,
+      audience: text,
+      fit: z.string(),
+      formats: list,
+      evidence: list,
+      risks: list,
+      searches: list,
+      unsure: z.string(),
+    }),
+  ),
+})
+
+export interface NicheIdea {
+  name: string
+  description: string
+  audience: string
+  fit: string
+  formats: string[]
+  /** Video IDs that were really in the input. */
+  evidence: string[]
+  risks: string[]
+  searches: string[]
+  unsure: string
+}
+
+export async function findNiches(
+  profile: CreatorProfile,
+  videos: readonly AiVideo[],
+  provider: string,
+  languages: Languages,
+  options?: TaskOptions,
+) {
+  const { refs, data, coverage } = videoData(videos, provider)
+  const { answer, ...run } = await runTask(
+    {
+      name: 'find_niches',
+      prompt: findNichesPrompt,
+      answer: nichesAnswer,
+      input: { ...profile, contentLanguage: languages.content },
+      data,
+      answerLanguage: languages.answer,
+    },
+    options,
+  )
+  const niches = answer.niches
+    .map((niche): NicheIdea => ({
+      name: niche.name,
+      description: removeClaims(niche.description),
+      audience: removeClaims(niche.audience),
+      fit: removeClaims(niche.fit),
+      formats: cleanList(niche.formats, 6),
+      evidence: resolveRefs(niche.evidence, refs)
+        .slice(0, 8)
+        .map((video) => video.id),
+      risks: cleanList(niche.risks, 6),
+      searches: uniqueList(niche.searches, 5),
+      unsure: removeClaims(niche.unsure),
+    }))
+    .filter((niche) => niche.evidence.length > 0)
+  if (niches.length === 0) throw noEvidence()
+  return {
+    ...run,
+    niches,
+    coverage,
+    /** Ideas that were left out because no real video supports them. */
+    unsupported: answer.niches.length - niches.length,
+  }
+}
+
+// ------------------------------------------------------------------ topics
+
+const topicsAnswer = z.object({
+  topics: z.array(
+    z.object({
+      title: text,
+      angle: text,
+      question: z.string(),
+      hook: z.string(),
+      outline: list,
+      keywords: list,
+      evidence: list,
+      difference: z.string(),
+      effort: z.enum(['low', 'medium', 'high']),
+    }),
+  ),
+})
+
+export interface TopicRequest {
+  niche: string
+  nicheDescription?: string
+  audience?: string
+  count: 10 | 20 | 30
+  format?: string
+  viewerLevel?: 'beginner' | 'intermediate' | 'advanced'
+  timing?: 'evergreen' | 'current'
+  avoid?: string
+}
+
+export async function findTopics(
+  request: TopicRequest,
+  videos: readonly AiVideo[],
+  provider: string,
+  languages: Languages,
+  options?: TaskOptions,
+) {
+  const { refs, data, coverage } = videoData(videos, provider)
+  const { answer, ...run } = await runTask(
+    {
+      name: 'find_topics',
+      prompt: findTopicsPrompt,
+      answer: topicsAnswer,
+      input: { ...request, contentLanguage: languages.content },
+      data,
+      answerLanguage: languages.answer,
+    },
+    options,
+  )
+  const topics = answer.topics
+    .map((topic) => ({
+      ...topic,
+      angle: removeClaims(topic.angle),
+      outline: cleanList(topic.outline, 8),
+      keywords: uniqueList(topic.keywords, 5),
+      evidence: resolveRefs(topic.evidence, refs)
+        .slice(0, 5)
+        .map((video) => video.id),
+      difference: removeClaims(topic.difference),
+    }))
+    .filter((topic) => topic.evidence.length > 0)
+    .slice(0, request.count)
+  if (topics.length === 0) throw noEvidence()
+  return { ...run, topics, coverage }
+}
+
+// --------------------------------------------------------------- questions
+
+const questionsAnswer = z.object({
+  questions: z.array(z.object({ question: text, evidence: list })),
+})
+
+export async function findViewerQuestions(
+  comments: readonly AiComment[],
+  provider: string,
+  languages: Languages,
+  options?: TaskOptions,
+) {
+  const toSend = (comment: AiComment, ref = 'c000') => ({ ref, text: shorten(comment.text, 400) })
+  const refs = numbered(
+    fit(comments, dataBudget(provider), (comment) => toSend(comment)),
+    'c',
+  )
+  const { answer, ...run } = await runTask(
+    {
+      name: 'viewer_questions',
+      prompt: viewerQuestionsPrompt,
+      answer: questionsAnswer,
+      input: { contentLanguage: languages.content },
+      data: [...refs].map(([ref, comment]) => toSend(comment, ref)),
+      answerLanguage: languages.answer,
+    },
+    options,
+  )
+  const questions = answer.questions
+    .map(({ question, evidence }) => ({ question, comments: resolveRefs(evidence, refs) }))
+    .filter(({ comments }) => comments.length > 0)
+    .slice(0, 20)
+  const coverage: Coverage = { used: refs.size, total: comments.length }
+  return { ...run, questions, coverage }
+}

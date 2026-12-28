@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toBackendError } from '../core/backend'
@@ -8,6 +9,11 @@ type ErrorCode = Exclude<keyof typeof en.error, 'title'>
 
 const hasText = (code: string): code is ErrorCode =>
   code !== 'title' && Object.hasOwn(en.error, code)
+
+const waitText = (t: TFunction, seconds: number) =>
+  seconds < 120
+    ? t('state.waitSeconds', { count: seconds })
+    : t('state.waitMinutes', { count: Math.ceil(seconds / 60) })
 
 export function Loading() {
   const { t } = useTranslation()
@@ -30,10 +36,11 @@ export function EmptyState({ title, text }: { title: string; text: string }) {
 /** What went wrong and what to do next, for the place where it happened. */
 export function ErrorText({ error }: { error: unknown }) {
   const { t } = useTranslation()
-  const { code } = toBackendError(error)
+  const { code, retryAfter } = toBackendError(error)
   return (
     <p role="alert" className="text-danger">
       {t(`error.${hasText(code) ? code : 'unknown'}`)}
+      {retryAfter ? ` ${waitText(t, retryAfter)}` : null}
     </p>
   )
 }

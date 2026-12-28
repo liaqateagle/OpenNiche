@@ -6,6 +6,7 @@ const errorSchema = z.object({
   code: z.string(),
   message: z.string(),
   retryable: z.boolean(),
+  retryAfter: z.number().nullish(),
 })
 
 export class BackendError extends Error {
@@ -13,6 +14,8 @@ export class BackendError extends Error {
     readonly code: string,
     message: string,
     readonly retryable: boolean,
+    /** Seconds to wait, when the service said so. */
+    readonly retryAfter?: number,
   ) {
     super(message)
     this.name = 'BackendError'
@@ -23,7 +26,8 @@ export function toBackendError(error: unknown): BackendError {
   if (error instanceof BackendError) return error
   const parsed = errorSchema.safeParse(error)
   if (parsed.success) {
-    return new BackendError(parsed.data.code, parsed.data.message, parsed.data.retryable)
+    const { code, message, retryable, retryAfter } = parsed.data
+    return new BackendError(code, message, retryable, retryAfter ?? undefined)
   }
   return new BackendError('unknown', 'Unexpected error', false)
 }
@@ -51,6 +55,8 @@ const settingsSchema = z.object({
   onboarding: z.enum(['pending', 'done']),
   search_limit: limit,
   unit_limit: limit,
+  ai_timeout: limit,
+  ai_answer_limit: limit,
   ai_provider: z.string(),
   'ai_address.ollama': z.string(),
   'ai_address.custom': z.string(),
@@ -230,6 +236,28 @@ async function runJob<T>(
   }
 }
 
+export interface AiMessage {
+  role: 'user' | 'assistant'
+  content: string
+}
+
+/** Use `runTask` in `ai/run.ts`, which also checks the answer. */
+export interface AiTask {
+  name: string
+  promptVersion: string
+  system: string
+  messages: AiMessage[]
+  schema: Record<string, unknown>
+}
+
+const aiAnswerSchema = z.object({
+  text: z.string(),
+  provider: z.string(),
+  model: z.string(),
+  inputTokens: count,
+  outputTokens: count,
+})
+
 export interface AiConnection {
   provider: ProviderId
   /** Leave out to use the saved key. */
@@ -257,6 +285,8 @@ export const backend = {
   loadVideos: (ids: string[], options?: Pick<JobOptions, 'signal'>) =>
     runJob(detailsSchema, 'videos_load', { ids }, options),
   connectAi: (connection: AiConnection) => call(modelsSchema, 'ai_connect', { ...connection }),
+  askAi: (task: AiTask, options?: Pick<JobOptions, 'signal'>) =>
+    runJob(aiAnswerSchema, 'ai_ask', { task }, options),
   disconnectAi: (provider: ProviderId) => call(nothing, 'ai_disconnect', { provider }),
   backup: () => call(z.boolean(), 'data_backup'),
   restore: () => call(z.boolean(), 'data_restore'),

@@ -60,7 +60,11 @@
   },
   "state": {
     "loading": "Loading…",
-    "retry": "Try again"
+    "retry": "Try again",
+    "waitSeconds_one": "Wait {{count}} second.",
+    "waitSeconds_other": "Wait {{count}} seconds.",
+    "waitMinutes_one": "Wait {{count}} minute.",
+    "waitMinutes_other": "Wait {{count}} minutes."
   },
   "error": {
     "title": "Something went wrong",
@@ -99,7 +103,18 @@
     "invalid_request": "This choice is not allowed. Change it and try again.",
     "channel_name": "This is not a channel name. Paste a channel link or a handle that starts with @. For an older link with /c/, open the channel on YouTube and copy its handle.",
     "channel_not_found": "YouTube has no channel with this name. Check the spelling of the handle or link.",
-    "youtube_not_found": "YouTube no longer has this item. It may be deleted or private."
+    "youtube_not_found": "YouTube no longer has this item. It may be deleted or private.",
+    "ai_not_set": "No AI is ready yet. In Settings under AI, connect a provider and choose a model.",
+    "ai_too_long": "This is too much text for the model or for your plan. Use fewer videos, or choose a model that can read more.",
+    "ai_model_missing": "The provider does not have this model, or your account cannot use it. Load the models again in Settings and choose another one.",
+    "ai_rate_limited": "You reached your limit with this AI provider.",
+    "ai_refused_input": "The provider could not work with this request. Another model may work better.",
+    "ai_cut_off": "The answer was cut off because it became too long. Raise the longest answer in Settings under AI, or ask for less.",
+    "ai_declined": "The model declined to answer this request. Change the topic or try another model.",
+    "ai_empty": "The model sent an empty answer. Try again, or choose another model.",
+    "ai_timeout": "The model took too long. Try again, choose a faster model, or raise the longest wait in Settings under AI.",
+    "ai_bad_answer": "The model did not answer in the right form, also after a second try. Small models often have this problem. Try again or choose a larger model.",
+    "ai_no_evidence": "The model gave ideas, but none pointed to a real video, so they were removed. Try again or choose another model."
   },
   "key": {
     "youtubeTitle": "YouTube key",
@@ -196,5 +211,28 @@
     "youtubeText": "YouTube gives everyone a free key with a daily limit. Getting one takes a few steps.",
     "aiTitle": "Choose your AI",
     "aiText": "AI suggests niches and topics. Without it, you will still be able to search and save videos."
+  },
+  "aiTest": {
+    "title": "Try your AI",
+    "text": "Asks your AI to find niches in 16 made-up video titles, to see if it can do the work. None of your data is sent. It uses a small part of your free limit or credit.",
+    "run": "Run the test",
+    "stop": "Stop",
+    "running": "Waiting for the answer…",
+    "good_one": "This model works. It found {{count}} niche, with real evidence.",
+    "good_other": "This model works. It found {{count}} niches, all with real evidence.",
+    "evidence_one": "Based on {{count}} video",
+    "evidence_other": "Based on {{count}} videos",
+    "seconds": "Time: {{value}} s",
+    "tokens": "Tokens: {{value}}",
+    "tokensUnknown": "Tokens: not reported",
+    "unsupported_one": "{{count}} idea was removed because no video supported it.",
+    "unsupported_other": "{{count}} ideas were removed because no video supported them."
+  },
+  "aiLimits": {
+    "title": "Answer settings",
+    "timeout": "Longest wait, in minutes (1–60)",
+    "timeoutHint": "Raise this for slow models on your own computer.",
+    "answer": "Longest answer, in tokens",
+    "answerHint": "0 lets the provider decide. Raise it if answers are cut off."
   }
 }
