@@ -1,65 +1,14 @@
+mod ai;
+mod commands;
 mod db;
 mod error;
+mod net;
+mod quota;
+mod secrets;
 mod settings;
+mod youtube;
 
-use std::collections::BTreeMap;
-use std::path::PathBuf;
-use std::sync::{Mutex, MutexGuard};
-
-use rusqlite::Connection;
-use serde::Serialize;
-use tauri::{Manager, State};
-
-use error::{AppError, Result};
-
-/// Holds the database, or the reason it could not be opened. The app still
-/// starts in that case, so the user sees an explanation instead of a crash.
-struct Database {
-    folder: PathBuf,
-    connection: Result<Mutex<Connection>>,
-}
-
-impl Database {
-    fn open(folder: PathBuf) -> Self {
-        let connection = db::open(&folder.join("openniche.db")).map(Mutex::new);
-        Self { folder, connection }
-    }
-
-    fn lock(&self) -> Result<MutexGuard<'_, Connection>> {
-        self.connection
-            .as_ref()
-            .map_err(Clone::clone)?
-            .lock()
-            .map_err(|_| AppError::new("database", "an earlier operation failed"))
-    }
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct AppInfo {
-    version: String,
-    data_folder: String,
-}
-
-// `async` runs these outside the main thread, so the window never freezes.
-
-#[tauri::command(async)]
-fn app_info(app: tauri::AppHandle, database: State<Database>) -> AppInfo {
-    AppInfo {
-        version: app.package_info().version.to_string(),
-        data_folder: database.folder.display().to_string(),
-    }
-}
-
-#[tauri::command(async)]
-fn settings_get(database: State<Database>) -> Result<BTreeMap<String, String>> {
-    settings::all(&*database.lock()?)
-}
-
-#[tauri::command(async)]
-fn settings_set(database: State<Database>, key: String, value: String) -> Result<()> {
-    settings::set(&*database.lock()?, &key, &value)
-}
+use tauri::Manager;
 
 pub fn run() {
     tauri::Builder::default()
@@ -71,15 +20,30 @@ pub fn run() {
             }
         }))
         .plugin(tauri_plugin_window_state::Builder::default().build())
+        // Used only from Rust. The UI has no permission for either.
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             let folder = app.path().app_local_data_dir()?;
-            app.manage(Database::open(folder));
+            app.manage(commands::App::open(folder));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            app_info,
-            settings_get,
-            settings_set
+            commands::app_info,
+            commands::settings_get,
+            commands::settings_set,
+            commands::connections_get,
+            commands::quota_get,
+            commands::youtube_connect,
+            commands::youtube_test,
+            commands::youtube_disconnect,
+            commands::ai_connect,
+            commands::ai_disconnect,
+            commands::data_backup,
+            commands::data_restore,
+            commands::data_clear_youtube,
+            commands::data_erase,
+            commands::link_open,
         ])
         .run(tauri::generate_context!())
         .expect("the app window could not start");

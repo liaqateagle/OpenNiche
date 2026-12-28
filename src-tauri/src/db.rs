@@ -1,9 +1,9 @@
 //! Opens the SQLite database and keeps its schema up to date.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use rusqlite::Connection;
+use rusqlite::{backup::Backup, Connection, OpenFlags};
 
 use crate::error::{AppError, Result};
 
@@ -23,7 +23,8 @@ fn open_with(path: &Path, migrations: &[&str]) -> Result<Connection> {
     connection.busy_timeout(Duration::from_secs(5))?;
     connection.pragma_update(None, "journal_mode", "WAL")?;
     connection.pragma_update(None, "foreign_keys", true)?;
-    migrate(&mut connection, path, migrations)?;
+    let current = version(&connection)?;
+    migrate(&mut connection, path, migrations, current)?;
     Ok(connection)
 }
 
@@ -32,7 +33,13 @@ pub fn version(connection: &Connection) -> Result<usize> {
     usize::try_from(version).map_err(|_| AppError::new("database", "invalid schema version"))
 }
 
-fn migrate(connection: &mut Connection, path: &Path, migrations: &[&str]) -> Result<()> {
+/// `saved` is the version worth copying first; 0 means there is nothing to lose.
+fn migrate(
+    connection: &mut Connection,
+    path: &Path,
+    migrations: &[&str],
+    saved: usize,
+) -> Result<()> {
     let current = version(connection)?;
     if current > migrations.len() {
         return Err(AppError::new(
@@ -46,8 +53,7 @@ fn migrate(connection: &mut Connection, path: &Path, migrations: &[&str]) -> Res
     if current == migrations.len() {
         return Ok(());
     }
-    // A new database has nothing to back up.
-    if current > 0 {
+    if saved > 0 {
         backup(connection, path, current)?;
     }
     for (index, sql) in migrations.iter().enumerate().skip(current) {
@@ -61,11 +67,131 @@ fn migrate(connection: &mut Connection, path: &Path, migrations: &[&str]) -> Res
     Ok(())
 }
 
-/// Saves a copy next to the database, such as `openniche.v1.backup.db`.
+/// The automatic copy made before a risky change, such as
+/// `openniche.v1.backup.db` next to the database.
 fn backup(connection: &Connection, path: &Path, version: usize) -> Result<()> {
-    let target = path.with_extension(format!("v{version}.backup.db"));
-    connection.backup("main", target, None::<fn(rusqlite::backup::Progress)>)?;
+    save_copy(connection, &automatic_copy(path, &format!("v{version}")))
+}
+
+fn automatic_copy(path: &Path, label: &str) -> PathBuf {
+    path.with_extension(format!("{label}.backup.db"))
+}
+
+/// Writes a complete copy as one plain file.
+pub fn save_copy(connection: &Connection, target: &Path) -> Result<()> {
+    // Written under another name first, so a failure cannot damage a good file.
+    let mut name = target.as_os_str().to_owned();
+    name.push(".part");
+    let part = PathBuf::from(name);
+    if part.exists() {
+        std::fs::remove_file(&part)?;
+    }
+    {
+        let mut copy = Connection::open(&part)?;
+        copy_all(connection, &mut copy)?;
+        // Without WAL there are no extra files next to the copy.
+        copy.pragma_update(None, "journal_mode", "DELETE")?;
+    }
+    std::fs::rename(&part, target)?;
     Ok(())
+}
+
+fn copy_all(from: &Connection, to: &mut Connection) -> Result<()> {
+    Backup::new(from, to)?.run_to_completion(1000, Duration::from_millis(5), None)?;
+    Ok(())
+}
+
+fn migrated_in_memory(migrations: &[&str]) -> Result<Connection> {
+    let mut connection = Connection::open_in_memory()?;
+    connection.pragma_update(None, "foreign_keys", true)?;
+    migrate(&mut connection, Path::new(""), migrations, 0)?;
+    Ok(connection)
+}
+
+/// Replaces everything with the contents of a backup file. The file is
+/// untrusted: it must have exactly the tables and triggers that we create.
+pub fn restore(connection: &mut Connection, path: &Path, file: &Path) -> Result<()> {
+    let invalid = |_| AppError::new("backup_invalid", "not an OpenNiche backup");
+    let source =
+        Connection::open_with_flags(file, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(invalid)?;
+    source
+        .pragma_update(None, "trusted_schema", false)
+        .map_err(invalid)?;
+    let found = version(&source).map_err(|_| AppError::new("backup_invalid", "no version"))?;
+    if found > MIGRATIONS.len() {
+        return Err(AppError::new("backup_too_new", "made by a newer app"));
+    }
+    let expected = schema(&migrated_in_memory(&MIGRATIONS[..found])?)?;
+    let healthy: String = source
+        .query_row("PRAGMA integrity_check", [], |row| row.get(0))
+        .map_err(invalid)?;
+    if found == 0 || healthy != "ok" || schema(&source)? != expected {
+        return Err(AppError::new("backup_invalid", "unexpected contents"));
+    }
+
+    save_copy(connection, &automatic_copy(path, "before-restore"))?;
+    replace(connection, &source)?;
+    // The copy above is enough, so `saved` is 0.
+    migrate(connection, path, MIGRATIONS, 0)
+}
+
+/// Every table, index and trigger with the text that created it.
+fn schema(connection: &Connection) -> Result<Vec<(String, String, Option<String>)>> {
+    let mut statement =
+        connection.prepare("SELECT type, name, sql FROM sqlite_master ORDER BY type, name")?;
+    let rows = statement.query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?;
+    Ok(rows.collect::<rusqlite::Result<_>>()?)
+}
+
+fn replace(connection: &mut Connection, source: &Connection) -> Result<()> {
+    copy_all(source, connection)?;
+    connection.pragma_update(None, "journal_mode", "WAL")?;
+    connection.pragma_update(None, "foreign_keys", true)?;
+    // Otherwise old contents could stay behind in the log file.
+    connection.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))?;
+    Ok(())
+}
+
+/// Deletes all data and the automatic copies. Backups that the user saved
+/// elsewhere are left alone.
+pub fn erase(connection: &mut Connection, path: &Path) -> Result<()> {
+    replace(connection, &migrated_in_memory(MIGRATIONS)?)?;
+    let labels = (1..=MIGRATIONS.len())
+        .map(|version| format!("v{version}"))
+        .chain(["before-restore".to_string()]);
+    for label in labels {
+        let copy = automatic_copy(path, &label);
+        if copy.exists() {
+            std::fs::remove_file(copy)?;
+        }
+    }
+    Ok(())
+}
+
+/// Deletes everything that came from YouTube and keeps the user's own work.
+pub fn clear_youtube(connection: &mut Connection) -> Result<()> {
+    let transaction = connection.transaction()?;
+    transaction.execute_batch(
+        "DELETE FROM videos; DELETE FROM channels;
+         DELETE FROM search_results; DELETE FROM comments_cache;",
+    )?;
+    transaction.commit()?;
+    connection.execute_batch("VACUUM")?;
+    connection.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))?;
+    Ok(())
+}
+
+pub fn size_in_bytes(connection: &Connection) -> Result<i64> {
+    Ok(connection.query_row(
+        "SELECT page_count * page_size FROM pragma_page_count, pragma_page_size",
+        [],
+        |row| row.get(0),
+    )?)
+}
+
+#[cfg(test)]
+pub fn open_in_memory() -> Result<Connection> {
+    migrated_in_memory(MIGRATIONS)
 }
 
 #[cfg(test)]
@@ -193,5 +319,122 @@ mod tests {
             ),
             1
         );
+    }
+
+    fn projects(connection: &Connection) -> i64 {
+        count(connection, "SELECT count(*) FROM projects")
+    }
+
+    #[test]
+    fn backup_and_restore_bring_work_back() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("openniche.db");
+        let file = folder.path().join("my backup.db");
+        let mut connection = open(&path).unwrap();
+        connection
+            .execute("INSERT INTO projects (name) VALUES ('History')", [])
+            .unwrap();
+        save_copy(&connection, &file).unwrap();
+        save_copy(&connection, &file).unwrap(); // replacing an older backup works
+        connection.execute("DELETE FROM projects", []).unwrap();
+
+        restore(&mut connection, &path, &file).unwrap();
+        assert_eq!(projects(&connection), 1);
+        assert_eq!(count(&connection, "PRAGMA foreign_keys"), 1);
+
+        // The state before restoring was kept too, and it survives a restart.
+        let before = Connection::open(automatic_copy(&path, "before-restore")).unwrap();
+        assert_eq!(projects(&before), 0);
+        drop(connection);
+        assert_eq!(projects(&open(&path).unwrap()), 1);
+    }
+
+    #[test]
+    fn restore_refuses_other_files_and_changes_nothing() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("openniche.db");
+        let mut connection = open(&path).unwrap();
+        connection
+            .execute("INSERT INTO projects (name) VALUES ('History')", [])
+            .unwrap();
+
+        let text = folder.path().join("text.db");
+        std::fs::write(&text, "this is not a database, just some longer text").unwrap();
+        let empty = folder.path().join("empty.db");
+        std::fs::write(&empty, "").unwrap();
+        let changed = folder.path().join("changed.db");
+        save_copy(&connection, &changed).unwrap();
+        Connection::open(&changed)
+            .unwrap()
+            .execute_batch(
+                "CREATE TRIGGER evil AFTER INSERT ON niches BEGIN DELETE FROM projects; END;",
+            )
+            .unwrap();
+        let newer = folder.path().join("newer.db");
+        save_copy(&connection, &newer).unwrap();
+        Connection::open(&newer)
+            .unwrap()
+            .pragma_update(None, "user_version", 999)
+            .unwrap();
+
+        for (file, code) in [
+            (text, "backup_invalid"),
+            (empty, "backup_invalid"),
+            (changed, "backup_invalid"),
+            (newer, "backup_too_new"),
+            (folder.path().join("missing.db"), "backup_invalid"),
+        ] {
+            let error = restore(&mut connection, &path, &file).unwrap_err();
+            assert_eq!(error.code, code, "{}", file.display());
+        }
+        assert_eq!(projects(&connection), 1);
+    }
+
+    #[test]
+    fn erase_leaves_no_trace_on_disk() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("openniche.db");
+        let mut connection = open(&path).unwrap();
+        connection
+            .execute("INSERT INTO projects (name) VALUES ('PRIVATE-WORK')", [])
+            .unwrap();
+        save_copy(&connection, &automatic_copy(&path, "v1")).unwrap();
+
+        erase(&mut connection, &path).unwrap();
+
+        assert_eq!(projects(&connection), 0);
+        assert_eq!(version(&connection).unwrap(), MIGRATIONS.len());
+        for file in std::fs::read_dir(folder.path()).unwrap() {
+            let bytes = std::fs::read(file.unwrap().path()).unwrap();
+            assert!(!bytes.windows(12).any(|part| part == b"PRIVATE-WORK"));
+        }
+        connection
+            .execute("INSERT INTO projects (name) VALUES ('New')", [])
+            .unwrap();
+    }
+
+    #[test]
+    fn clearing_youtube_data_keeps_the_users_work() {
+        let mut connection = open_in_memory().unwrap();
+        connection
+            .execute_batch(
+                "INSERT INTO videos (id, channel_id, title, fetched_at)
+                     VALUES ('v1', 'c1', 'Roads', '2026-01-01T00:00:00Z');
+                 INSERT INTO searches (id, query) VALUES (1, 'roads');
+                 INSERT INTO search_results VALUES (1, 1, 'v1', '2026-01-01T00:00:00Z');
+                 INSERT INTO saved_items (kind, youtube_id) VALUES ('video', 'v1');",
+            )
+            .unwrap();
+        clear_youtube(&mut connection).unwrap();
+        for (table, left) in [
+            ("videos", 0),
+            ("search_results", 0),
+            ("searches", 1),
+            ("saved_items", 1),
+        ] {
+            let sql = format!("SELECT count(*) FROM {table}");
+            assert_eq!(count(&connection, &sql), left, "{table}");
+        }
+        assert!(size_in_bytes(&connection).unwrap() > 0);
     }
 }
