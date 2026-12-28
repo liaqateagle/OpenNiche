@@ -15,7 +15,9 @@ Follow "Run it from source" in the [README](README.md). Before you open a pull r
 npm run check
 ```
 
-It runs the type check, linters, format checks and all tests. Tests use fake data, so you do not need any keys.
+For work on the screens, `npm run demo` opens the app in your browser with made-up data. It needs no keys and no Rust.
+
+The check command runs the type check, linters, format checks and all tests. Tests use fake data, so you do not need any keys.
 
 ## Rules for code
 
@@ -27,6 +29,14 @@ It runs the type check, linters, format checks and all tests. Tests use fake dat
 - Do not edit a database migration that has been released. Add a new one.
 - Add a test when you fix a bug or add behaviour.
 - If you copy or translate code from another project, check its license and add it to [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## Translations
+
+All texts are in `src/locales/en.json`. To add a language, open an issue first: the language also has to be added to `src/app/i18n.ts`, `src/core/backend.ts` and `src-tauri/src/settings.rs`. Keep the names in `{{…}}` as they are. The layout already supports right-to-left languages.
+
+## Prompts
+
+Prompts are plain text in `prompts/`. Raise the `version` when you change one, try it with **Settings → AI → Try your AI**, and say in your pull request which models you tested.
 
 ## License of your work
 

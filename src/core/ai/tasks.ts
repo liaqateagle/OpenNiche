@@ -1,11 +1,18 @@
 import { z } from 'zod'
+import briefPrompt from '../../../prompts/brief.md?raw'
+import channelSummaryPrompt from '../../../prompts/channel_summary.md?raw'
+import draftReviewPrompt from '../../../prompts/draft_review.md?raw'
 import expandSearchesPrompt from '../../../prompts/expand_searches.md?raw'
 import findNichesPrompt from '../../../prompts/find_niches.md?raw'
 import findTopicsPrompt from '../../../prompts/find_topics.md?raw'
+import titlesPrompt from '../../../prompts/titles.md?raw'
+import transcriptSummaryPrompt from '../../../prompts/transcript_summary.md?raw'
+import translateSearchPrompt from '../../../prompts/translate_search.md?raw'
 import viewerQuestionsPrompt from '../../../prompts/viewer_questions.md?raw'
 import { BackendError } from '../backend'
 import { cleanList, removeClaims, resolveRefs, uniqueList } from './clean'
-import { dataBudget, fit, shorten } from './prompt'
+import { dataBudget, fit, languageName, shorten } from './prompt'
+import type { Brief } from '../records'
 import { runTask, type TaskOptions } from './run'
 
 const text = z.string().trim().min(1)
@@ -287,4 +294,192 @@ export async function findViewerQuestions(
     .slice(0, 20)
   const coverage: Coverage = { used: refs.size, total: comments.length }
   return { ...run, questions, coverage }
+}
+
+// ---------------------------------------------------------- other language
+
+export async function translateSearch(
+  search: string,
+  target: string,
+  answerLanguage: string,
+  options?: TaskOptions,
+) {
+  const { answer } = await runTask(
+    {
+      name: 'translate_search',
+      prompt: translateSearchPrompt,
+      answer: z.object({ text, note: z.string() }),
+      input: { search, targetLanguage: languageName(target) },
+      answerLanguage,
+    },
+    options,
+  )
+  return { text: shorten(answer.text, 100), note: removeClaims(answer.note) }
+}
+
+// ----------------------------------------------------------------- planner
+
+export interface VideoPlan {
+  title: string
+  angle?: string
+  question?: string
+  audience?: string
+  style?: string
+}
+
+export async function writeBrief(
+  plan: VideoPlan,
+  references: readonly AiVideo[],
+  provider: string,
+  languages: Languages,
+  /** Writes one part again and keeps the rest. */
+  redo?: { part: keyof Brief; current: Brief },
+  options?: TaskOptions,
+): Promise<Brief> {
+  const { data } = videoData(references, provider)
+  const { answer } = await runTask(
+    {
+      name: 'brief',
+      prompt: briefPrompt,
+      answer: z.object({
+        goal: text,
+        viewer: text,
+        promise: text,
+        hook: text,
+        outline: list,
+        visuals: list,
+        facts: list,
+      }),
+      input: {
+        ...plan,
+        contentLanguage: languages.content,
+        ...(redo && { redo: redo.part, current: redo.current }),
+      },
+      data,
+      answerLanguage: languages.answer,
+    },
+    options,
+  )
+  const brief: Brief = {
+    goal: removeClaims(answer.goal),
+    viewer: removeClaims(answer.viewer),
+    promise: removeClaims(answer.promise),
+    hook: answer.hook,
+    outline: uniqueList(answer.outline, 10).join('\n'),
+    visuals: uniqueList(answer.visuals, 12).join('\n'),
+    facts: uniqueList(answer.facts, 12).join('\n'),
+  }
+  return redo ? { ...redo.current, [redo.part]: brief[redo.part] } : brief
+}
+
+export async function suggestTitles(
+  plan: VideoPlan,
+  references: readonly AiVideo[],
+  provider: string,
+  languages: Languages,
+  options?: TaskOptions,
+) {
+  const { answer } = await runTask(
+    {
+      name: 'titles',
+      prompt: titlesPrompt,
+      answer: z.object({ titles: z.array(z.object({ text, style: z.string() })).min(1) }),
+      input: { ...plan, contentLanguage: languages.content },
+      data: videoData(references, provider).data,
+      answerLanguage: languages.answer,
+    },
+    options,
+  )
+  return answer.titles.slice(0, 10)
+}
+
+export async function reviewDraft(
+  draft: { title: string; description: string; tags: string; opening: string },
+  languages: Languages,
+  options?: TaskOptions,
+) {
+  const { answer } = await runTask(
+    {
+      name: 'draft_review',
+      prompt: draftReviewPrompt,
+      answer: z.object({
+        good: list,
+        consider: z.array(
+          z.object({ part: z.enum(['title', 'description', 'tags', 'opening']), advice: text }),
+        ),
+      }),
+      input: { contentLanguage: languages.content },
+      data: [{ ...draft, description: shorten(draft.description, 3000) }],
+      answerLanguage: languages.answer,
+    },
+    options,
+  )
+  return {
+    good: cleanList(answer.good, 4),
+    consider: answer.consider
+      .map(({ part, advice }) => ({ part, advice: removeClaims(advice) }))
+      .filter(({ advice }) => advice)
+      .slice(0, 6),
+  }
+}
+
+export async function summarizeTranscript(
+  transcript: string,
+  provider: string,
+  answerLanguage: string,
+  options?: TaskOptions,
+) {
+  const chunks = (transcript.match(/[\s\S]{1,800}(?:\s|$)/g) ?? [transcript]).map((c) => c.trim())
+  const used = fit(chunks, dataBudget(provider), (chunk) => ({ text: chunk }))
+  const { answer } = await runTask(
+    {
+      name: 'transcript_summary',
+      prompt: transcriptSummaryPrompt,
+      answer: z.object({ summary: text, hook: z.string(), structure: list }),
+      input: {},
+      data: used.map((chunk) => ({ text: chunk })),
+      answerLanguage,
+    },
+    options,
+  )
+  const coverage: Coverage = { used: used.length, total: chunks.length }
+  return { ...answer, structure: uniqueList(answer.structure, 8), coverage }
+}
+
+// ---------------------------------------------------------------- channels
+
+export async function summarizeChannel(
+  videos: readonly AiVideo[],
+  provider: string,
+  answerLanguage: string,
+  options?: TaskOptions,
+) {
+  const { refs, data, coverage } = videoData(videos, provider)
+  const { answer } = await runTask(
+    {
+      name: 'channel_summary',
+      prompt: channelSummaryPrompt,
+      answer: z.object({
+        summary: text,
+        themes: z.array(z.object({ name: text, evidence: list })),
+        formats: list,
+      }),
+      input: {},
+      data,
+      answerLanguage,
+    },
+    options,
+  )
+  return {
+    summary: removeClaims(answer.summary),
+    themes: answer.themes
+      .map(({ name, evidence }) => ({
+        name,
+        evidence: resolveRefs(evidence, refs).map((video) => video.id),
+      }))
+      .filter(({ evidence }) => evidence.length > 0)
+      .slice(0, 6),
+    formats: cleanList(answer.formats, 6),
+    coverage,
+  }
 }

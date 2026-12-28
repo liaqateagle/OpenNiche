@@ -26,7 +26,7 @@ use crate::quota::{self, Usage};
 use crate::records::{self, Import, Row};
 use crate::secrets::{Key, KeyStatus, Secrets};
 use crate::watch::{self, Checked};
-use crate::youtube::{self, Endpoint, SearchFilters};
+use crate::youtube::{self, ChannelName, Endpoint, SearchFilters};
 use crate::{cache, db, net, settings};
 
 pub const YOUTUBE: &str = "youtube";
@@ -584,12 +584,24 @@ impl Sent {
             _ => None,
         }
     }
+
+    /// A handle such as `openniche://handle/%40name`. The app looks up its ID.
+    fn parse_handle(address: &str) -> Option<Self> {
+        let encoded = address.strip_prefix("openniche://handle/")?;
+        let (name, _) =
+            url::form_urlencoded::parse(encoded.trim_end_matches('/').as_bytes()).next()?;
+        match ChannelName::parse(&name) {
+            Ok(ChannelName::Handle(id)) => Some(Self { kind: "handle", id }),
+            _ => None,
+        }
+    }
 }
 
 impl App {
     /// Any website can open such an address, so the UI asks before it saves.
     pub fn receive(&self, address: &str) {
-        if let (Some(sent), Ok(mut waiting)) = (Sent::parse(address), self.sent.lock()) {
+        let sent = Sent::parse(address).or_else(|| Sent::parse_handle(address));
+        if let (Some(sent), Ok(mut waiting)) = (sent, self.sent.lock()) {
             waiting.truncate(20);
             waiting.push(sent);
         }
@@ -900,6 +912,9 @@ mod tests {
         let video = Sent::parse("openniche://video/dQw4w9WgXcQ/").unwrap();
         assert_eq!((video.kind, &*video.id), ("video", "dQw4w9WgXcQ"));
         assert!(Sent::parse("openniche://channel/UC_x5XG1OV2P6uZZ5FSM9Ttw").is_some());
+        let handle = Sent::parse_handle("openniche://handle/%40name").unwrap();
+        assert_eq!((handle.kind, &*handle.id), ("handle", "@name"));
+        assert!(Sent::parse_handle("openniche://handle/name").is_none());
         for bad in [
             "openniche://video/",
             "openniche://video/short",

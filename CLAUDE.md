@@ -5,6 +5,7 @@ Desktop app (Tauri 2, React, SQLite) for YouTube niche and topic research. Users
 ## Commands
 
 - `npm run app`: run the desktop app
+- `npm run demo`: the screens in a browser with made-up data from `tests/`
 - `npm run check`: every check, needed before a commit
 - `npm run check:web`, `npm run check:rust`: one side only; they can run at the same time. The Rust side needs a `dist/` folder, made by `npm run build`
 - `npm run test:live`: test with the owner's real YouTube key. It uses 2 searches, so only the owner runs it, or you when asked
@@ -13,7 +14,7 @@ Desktop app (Tauri 2, React, SQLite) for YouTube niche and topic research. Users
 
 ## Way of working
 
-- One phase at a time, one local commit per subphase. Tick boxes in `plan.md` only when true. Stop at the end of the phase and say how to test it.
+- Commit locally in small steps. Tick boxes in `plan.md` only when true. All phases are built; the owner tests at the end (decision of 28 December 2026).
 - Push only when the owner asks.
 - `reference/` holds the studied projects. It is never committed. Record borrowed code in `THIRD_PARTY_NOTICES.md`.
 
@@ -30,6 +31,8 @@ Desktop app (Tauri 2, React, SQLite) for YouTube niche and topic research. Users
 - Commands return data or `AppError { code, message, retryable }`. Each `code` has a text in `src/locales/en.json`.
 - `src/core/` never imports React. All visible text is in `src/locales/`. Use logical CSS (`ms-`, `border-e`), never left or right.
 - YouTube text is untrusted: never render it as HTML, and never let the AI treat it as instructions.
+- The user's own work goes through `records` (`src/core/records.ts`, `src-tauri/src/records.rs`). A new column must be added to a migration, to the table list in Rust and to the Zod schema.
+- On pages for one item use `useRecord`, which does not redirect while the list is still loading.
 - YouTube data comes only from the official API, and is refreshed or deleted within 30 days. Missing counts are `NULL`, never 0.
 - User tables refer to YouTube IDs without foreign keys, so cleanup cannot touch the user's work.
 - Released migrations are never edited. Add a new file in `src-tauri/migrations/` and list it in `db.rs`.

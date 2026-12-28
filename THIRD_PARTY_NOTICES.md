@@ -1,10 +1,10 @@
 # Third-party notices
 
-OpenNiche studied these projects. **No code has been copied or translated from them so far.** When that changes, add the file, its source and the change to the table, and keep the copyright line and license text below.
+OpenNiche studied these projects. The table lists what was copied or translated. When you add something, keep the copyright line and license text below.
 
-| Our file | Source file | Project |
-| -------- | ----------- | ------- |
-| none yet |             |         |
+| Our file                                        | Source file                                     | Project              |
+| ----------------------------------------------- | ----------------------------------------------- | -------------------- |
+| `growth` table in `src/core/analytics/index.ts` | `MATURITY_CURVE` in `backend/domain/metrics.py` | youtube-niche-finder |
 
 ## youtube-niche-finder
 

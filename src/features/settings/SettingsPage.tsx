@@ -1,18 +1,21 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Navigate, NavLink, useParams } from 'react-router'
+import { Navigate, useParams } from 'react-router'
 import { useAppInfo, useConnections, useSetTheme } from '../../app/queries'
 import { ErrorState, Loading } from '../../components/states'
+import { Tabs } from '../../components/Tabs'
 import { Card, ExternalLink, PageTitle } from '../../components/ui'
 import { modelOf, themes, type Connections, type Settings, type Theme } from '../../core/backend'
 import { AiConnect } from '../connect/AiConnect'
 import { YoutubeConnect } from '../connect/YoutubeConnect'
 import { AiLimits } from './AiLimits'
 import { AiTest } from './AiTest'
+import { AppSettings } from './AppSettings'
 import { DataSettings } from './DataSettings'
 import { QuotaSettings } from './QuotaSettings'
+import { ResearchSettings } from './ResearchSettings'
 
-const tabs = ['youtube', 'ai', 'data', 'app', 'about'] as const
+const tabs = ['youtube', 'ai', 'research', 'data', 'app', 'about'] as const
 
 export function SettingsPage({ settings }: { settings: Settings }) {
   const { t } = useTranslation()
@@ -22,17 +25,10 @@ export function SettingsPage({ settings }: { settings: Settings }) {
   return (
     <>
       <PageTitle>{t('nav.settings')}</PageTitle>
-      <nav aria-label={t('settings.tabs.label')} className="border-line mb-6 flex gap-1 border-b">
-        {tabs.map((name) => (
-          <NavLink
-            key={name}
-            to={`/settings/${name}`}
-            className="text-muted hover:text-ink aria-[current=page]:border-accent aria-[current=page]:text-ink -mb-px border-b-2 border-transparent px-3.5 py-2 aria-[current=page]:font-medium"
-          >
-            {t(`settings.tabs.${name}`)}
-          </NavLink>
-        ))}
-      </nav>
+      <Tabs
+        label={t('settings.tabs.label')}
+        tabs={tabs.map((name) => ({ to: `/settings/${name}`, text: t(`settings.tabs.${name}`) }))}
+      />
       <div className="flex max-w-2xl flex-col gap-5">
         {tab === 'youtube' && (
           <>
@@ -59,7 +55,13 @@ export function SettingsPage({ settings }: { settings: Settings }) {
           </>
         )}
         {tab === 'data' && <DataSettings />}
-        {tab === 'app' && <ThemeSettings theme={settings.theme} />}
+        {tab === 'research' && <ResearchSettings settings={settings} />}
+        {tab === 'app' && (
+          <>
+            <ThemeSettings theme={settings.theme} />
+            <AppSettings settings={settings} />
+          </>
+        )}
         {tab === 'about' && <About />}
       </div>
     </>

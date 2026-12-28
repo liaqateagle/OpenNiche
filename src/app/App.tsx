@@ -2,10 +2,19 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useState } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router'
 import { ErrorState, Loading } from '../components/states'
+import { ChannelPage } from '../features/channels/ChannelPage'
+import { ChannelsPage } from '../features/channels/ChannelsPage'
 import { HomePage } from '../features/home/HomePage'
+import { LibraryPage } from '../features/library/LibraryPage'
+import { NichePage } from '../features/niches/NichePage'
+import { NichesPage } from '../features/niches/NichesPage'
+import { ResearchPage } from '../features/niches/ResearchPage'
 import { OnboardingPage } from '../features/onboarding/OnboardingPage'
+import { DraftPage } from '../features/planner/DraftPage'
+import { PlannerPage } from '../features/planner/PlannerPage'
 import { SettingsPage } from '../features/settings/SettingsPage'
-import { UpcomingPage } from '../features/upcoming/UpcomingPage'
+import { TopicPage } from '../features/topics/TopicPage'
+import { TopicsPage } from '../features/topics/TopicsPage'
 import './i18n'
 import { Layout } from './Layout'
 import { useSettings } from './queries'
@@ -47,11 +56,19 @@ function Screens() {
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<HomePage />} />
-          <Route path="niches" element={<UpcomingPage page="niches" />} />
-          <Route path="topics" element={<UpcomingPage page="topics" />} />
-          <Route path="library" element={<UpcomingPage page="library" />} />
-          <Route path="channels" element={<UpcomingPage page="channels" />} />
-          <Route path="planner" element={<UpcomingPage page="planner" />} />
+          <Route path="niches" element={<NichesPage />} />
+          <Route path="niches/:id" element={<NichePage />} />
+          <Route path="niches/research/:id" element={<ResearchPage />} />
+          <Route path="topics/:tab?" element={<TopicsPage />} />
+          <Route path="topics/topic/:id" element={<TopicPage />} />
+          <Route path="library/:tab?" element={<LibraryPage />} />
+          <Route path="channels" element={<ChannelsPage />} />
+          {(['following', 'alerts', 'compare', 'partners'] as const).map((tab) => (
+            <Route key={tab} path={`channels/${tab}`} element={<ChannelsPage />} />
+          ))}
+          <Route path="channels/:id" element={<ChannelPage />} />
+          <Route path="planner/:tab?" element={<PlannerPage />} />
+          <Route path="planner/draft/:id" element={<DraftPage />} />
           <Route path="settings/:tab?" element={<SettingsPage settings={settings.data} />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

@@ -84,7 +84,7 @@ describe('welcome steps', () => {
     await user.click(await button('Continue'))
     await user.click(await button('Skip for now'))
     await user.click(await button('Skip for now'))
-    expect(await screen.findByRole('link', { name: 'Connect YouTube' })).toBeVisible()
+    expect(await screen.findByText('Connect YouTube with your own free key.')).toBeVisible()
   })
 })
 

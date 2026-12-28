@@ -24,6 +24,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check:web
+      - run: npm audit --omit=dev --audit-level=high
 
   app:
     strategy:

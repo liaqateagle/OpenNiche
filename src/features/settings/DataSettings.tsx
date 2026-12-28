@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { forgetAll } from '../../app/memory'
 import { useAction, useAppInfo } from '../../app/queries'
 import { ConfirmButton } from '../../components/ConfirmButton'
 import { ErrorState, ErrorText, Loading, SuccessText } from '../../components/states'
@@ -9,9 +10,16 @@ import { backend } from '../../core/backend'
 export function DataSettings() {
   const { t } = useTranslation()
   const backup = useAction(backend.backup)
-  const restore = useAction(backend.restore)
+  const restore = useAction(async () => {
+    const done = await backend.restore()
+    if (done) forgetAll()
+    return done
+  })
   const clear = useAction(backend.clearYoutube)
-  const erase = useAction(backend.erase)
+  const erase = useAction(async () => {
+    await backend.erase()
+    forgetAll()
+  })
   const busy = [backup, restore, clear, erase].some((action) => action.isPending)
   return (
     <>

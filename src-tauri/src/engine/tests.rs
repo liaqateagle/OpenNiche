@@ -609,3 +609,38 @@ async fn live_youtube() {
     assert_eq!(used.searches, 2);
     assert!(used.units <= 8);
 }
+
+/// 10,000 saved videos must stay quick. Run it with
+/// `cargo test --release speed -- --ignored --nocapture`.
+#[tokio::test]
+#[ignore = "a measurement, not a check"]
+async fn speed_with_many_videos() {
+    let fake = Fake::start().await;
+    fake.sql(
+        "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 10000)
+         INSERT INTO videos (id, channel_id, title, description, fetched_at)
+         SELECT 'v' || i, 'c' || (i % 500), 'Video about roads number ' || i,
+                hex(randomblob(400)), '2999-01-01T00:00:00Z' FROM n;
+         INSERT INTO saved_items (kind, youtube_id) SELECT 'video', id FROM videos;",
+    );
+    let ids: Vec<String> = (1..=10_000).map(|i| format!("v{i}")).collect();
+    let connection = fake.app.db().unwrap();
+    let time = |name: &str, work: &dyn Fn()| {
+        let start = std::time::Instant::now();
+        work();
+        println!("{name}: {:?}", start.elapsed());
+    };
+    time("list saved items", &|| {
+        crate::records::list(&connection, "saved_items", None).unwrap();
+    });
+    time("load details", &|| {
+        let videos = cache::videos(&connection, &ids).unwrap();
+        println!(
+            "  {} KB",
+            serde_json::to_string(&videos).unwrap().len() / 1000
+        );
+    });
+    time("find similar", &|| {
+        cache::matching(&connection, "roads number 77", 60).unwrap();
+    });
+}

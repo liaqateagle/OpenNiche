@@ -7,6 +7,12 @@ export default tseslint.config(
   js.configs.recommended,
   tseslint.configs.strict,
   reactHooks.configs.flat.recommended,
+  {
+    files: ['extension/**'],
+    languageOptions: { globals: { chrome: 'readonly', URL: 'readonly' } },
+  },
+  // `void` marks actions without input, as in TanStack Query.
+  { rules: { '@typescript-eslint/no-invalid-void-type': 'off' } },
   { files: ['scripts/**'], languageOptions: { globals: { process: 'readonly' } } },
   {
     files: ['src/core/**'],

@@ -9,6 +9,8 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useRef } from 'react'
+import { Reminders } from './Reminders'
+import { SentItems } from './SentItems'
 import { useTranslation } from 'react-i18next'
 import { NavLink, Outlet } from 'react-router'
 
@@ -55,10 +57,12 @@ export function Layout() {
         ))}
       </nav>
       <main ref={main} tabIndex={-1} className="min-w-0 flex-1 overflow-y-auto outline-none">
-        <div className="mx-auto max-w-5xl px-8 py-8">
+        <div className="mx-auto max-w-6xl px-8 py-8">
           <Outlet />
         </div>
       </main>
+      <SentItems />
+      <Reminders />
     </div>
   )
 }

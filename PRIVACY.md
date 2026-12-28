@@ -6,7 +6,7 @@ OpenNiche runs on your computer. The project has no server, no accounts, no ads 
 
 - **Your research and settings**, in the app's data folder. Settings → Data shows where it is.
 - **Details loaded from YouTube**, such as video titles and view counts, in the same folder.
-- **Your keys**, in your system's password store: Windows Credential Manager, macOS Keychain or the Linux Secret Service. If you choose "only until I close the app", a key stays only in memory. Backups never contain keys.
+- **Your keys**, in your system's password store: Windows Credential Manager, macOS Keychain or the Linux Secret Service. If you choose "only until I close the app", a key stays only in memory. Backups never contain keys or YouTube data. YouTube data is deleted after 30 days if it is not loaded again.
 
 ## What leaves your computer
 
@@ -14,6 +14,10 @@ OpenNiche runs on your computer. The project has no server, no accounts, no ads 
 - **To the AI provider you choose:** your key for that provider and the text needed for the task, such as video titles. Its own terms and privacy policy apply. On Gemini's free tier, Google may use what you send to improve its products, and people may review it. Ollama on your own computer sends nothing away.
 
 Nothing is sent to an AI provider if you do not connect one.
+
+- **To an AI assistant, only if you allow it:** Settings → App can let an assistant on your computer, such as Claude Desktop, use OpenNiche. It is off at first. The assistant can read your niches, topics and loaded videos, and its provider then receives what it reads. It cannot read your keys.
+
+The browser extension sends only the ID or handle of the page you choose, and only to the app on your computer.
 
 ## Deleting your data
 

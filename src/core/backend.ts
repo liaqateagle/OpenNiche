@@ -57,6 +57,16 @@ const settingsSchema = z.object({
   unit_limit: limit,
   ai_timeout: limit,
   ai_answer_limit: limit,
+  region: z.string(),
+  content_language: z.string(),
+  analytics: z.enum(['off', 'on']),
+  mcp: z.enum(['off', 'on']),
+  notifications: z.enum(['off', 'on']),
+  quiet_from: limit,
+  quiet_to: limit,
+  search_days: limit,
+  search_length: z.enum(['any', 'short', 'medium', 'long']),
+  search_pages: limit,
   ai_provider: z.string(),
   'ai_address.ollama': z.string(),
   'ai_address.custom': z.string(),
@@ -113,6 +123,7 @@ const appInfoSchema = z.object({
   version: z.string(),
   dataFolder: z.string(),
   dataBytes: z.number(),
+  program: z.string(),
 })
 
 export type LinkName =
@@ -179,6 +190,8 @@ export interface Search {
   filters: SearchFilters
   /** Search again, even when the same search ran in the last 24 hours. */
   refresh: boolean
+  /** Keeps the search and its results with a research project. */
+  project?: number
 }
 
 const estimateSchema = z.object({ searches: z.number(), units: z.number() })
@@ -199,8 +212,43 @@ export type SearchResult = z.infer<typeof searchResultSchema>
 
 const uploadsSchema = z.object({ channel: channelSchema, videos: z.array(videoSchema) })
 
+const uploadsManySchema = z.array(z.object({ channelId: z.string(), videos: z.array(videoSchema) }))
+export type ChannelUploads = z.infer<typeof uploadsManySchema>[number]
+
+const commentsSchema = z.object({
+  comments: z.array(
+    z.object({ id: z.string(), videoId: z.string(), text: z.string(), likes: count }),
+  ),
+  /** Videos with comments turned off, or that no longer exist. */
+  unavailable: z.array(z.string()),
+})
+export type Comments = z.infer<typeof commentsSchema>
+
+const checkedSchema = z.object({
+  checked: z.number(),
+  failed: z.array(z.tuple([z.string(), z.string()])),
+  alerts: z.number(),
+})
+
+const momentsSchema = z.array(z.object({ at: z.string(), views: count, subscribers: count }))
+export type Moment = z.infer<typeof momentsSchema>[number]
+
+const sentSchema = z.array(
+  z.object({ kind: z.enum(['video', 'channel', 'handle']), id: z.string() }),
+)
+export type Sent = z.infer<typeof sentSchema>[number]
+
+export interface SaveRow {
+  /** Leave out to create a new item. */
+  id?: number
+  fields?: Record<string, string | number | null>
+  /** Video IDs. Leave out to keep them. */
+  evidence?: string[]
+  tags?: string[]
+}
+
 const progressSchema = z.object({
-  step: z.enum(['searching', 'videos', 'channels']),
+  step: z.enum(['searching', 'videos', 'channels', 'comments']),
   done: z.number(),
   total: z.number(),
 })
@@ -284,6 +332,35 @@ export const backend = {
   /** Loads details again after the 30-day cleanup. */
   loadVideos: (ids: string[], options?: Pick<JobOptions, 'signal'>) =>
     runJob(detailsSchema, 'videos_load', { ids }, options),
+  /** Details that are already here. Never uses quota. */
+  knownDetails: (videos: string[], channels: string[] = []) =>
+    call(detailsSchema, 'details_known', { videos, channels }),
+  matchVideos: (text: string, limit: number) =>
+    call(z.array(z.string()), 'videos_match', { text, limit }),
+  projectVideos: (project: number) => call(z.array(z.string()), 'project_videos', { project }),
+  history: (id: string) => call(momentsSchema, 'stats_history', { id }),
+  /** The last 50 uploads of up to 500 channels, about 2 units each. */
+  uploadsMany: (channels: string[], options?: JobOptions) =>
+    runJob(uploadsManySchema, 'uploads_many', { channels }, options),
+  /** Up to 10 videos, 1 unit each. */
+  loadComments: (videos: string[], options?: JobOptions) =>
+    runJob(commentsSchema, 'comments_load', { videos }, options),
+  checkChannels: (channels: string[], options?: JobOptions) =>
+    runJob(checkedSchema, 'channels_check', { channels }, options),
+  /** Use `records` in `records.ts`, which knows the columns. */
+  listRecords: (table: string, filter?: { column: string; value: string | number }) =>
+    call(z.array(z.unknown()), 'records_list', { table, filter: filter ?? null }),
+  changeRecords: (table: string, save: SaveRow[], remove: number[]) =>
+    call(z.array(z.number()), 'records_change', { table, save, remove }),
+  importProject: (file: unknown) => call(z.number(), 'project_import', { file }),
+  /** False when the user closes the dialog. */
+  saveFile: (name: string, kind: 'csv' | 'md' | 'json' | 'ics', content: string) =>
+    call(z.boolean(), 'file_save', { name, kind, content }),
+  openFile: () => call(z.string().nullable(), 'file_open'),
+  notify: (text: string) => call(nothing, 'notify', { text }),
+  openYoutube: (kind: 'video' | 'channel', id: string) =>
+    call(nothing, 'youtube_open', { kind, id }),
+  takeSent: () => call(sentSchema, 'sent_take'),
   connectAi: (connection: AiConnection) => call(modelsSchema, 'ai_connect', { ...connection }),
   askAi: (task: AiTask, options?: Pick<JobOptions, 'signal'>) =>
     runJob(aiAnswerSchema, 'ai_ask', { task }, options),

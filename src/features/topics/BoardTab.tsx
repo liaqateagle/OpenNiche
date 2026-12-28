@@ -1,0 +1,177 @@
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
+import { useRecords } from '../../app/hooks'
+import { useAction } from '../../app/queries'
+import { SaveFile } from '../../components/SaveFile'
+import { EmptyState, ErrorState, ErrorText, Loading } from '../../components/states'
+import { Button, Select, Tag, TextField } from '../../components/ui'
+import { topicsToCsv, topicsToMarkdown } from '../../core/export'
+import { records, topicStatuses, type Topic, type TopicStatus } from '../../core/records'
+import { nearlySame } from '../../core/text'
+
+export function BoardTab() {
+  const { t } = useTranslation()
+  const topics = useRecords('topics')
+  const niches = useRecords('niches').data ?? []
+  const [niche, setNiche] = useState('*')
+  const [title, setTitle] = useState('')
+  const [over, setOver] = useState<TopicStatus | null>(null)
+  const move = useAction((row: { id: number; status: TopicStatus }) =>
+    records.save('topics', [{ id: row.id, fields: { status: row.status } }]),
+  )
+  const add = useAction(() =>
+    records.save('topics', [
+      { fields: { title: title.trim(), ...(Number(niche) > 0 && { niche_id: Number(niche) }) } },
+    ]),
+  )
+  if (topics.isPending) return <Loading />
+  if (topics.isError) {
+    return <ErrorState error={topics.error} onRetry={() => void topics.refetch()} />
+  }
+  const shown = topics.data.filter(
+    (topic) => niche === '*' || String(topic.niche_id ?? '') === niche,
+  )
+  const similarTo = (topic: Topic) =>
+    nearlySame(
+      topic.title,
+      topics.data.filter((other) => other.id !== topic.id).map((other) => other.title),
+    )[0]
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-end gap-4">
+        <form
+          className="flex flex-1 items-end gap-3"
+          onSubmit={(event) => {
+            event.preventDefault()
+            add.mutate(undefined, { onSuccess: () => setTitle('') })
+          }}
+        >
+          <TextField
+            className="min-w-56 flex-1"
+            label={t('topics.title')}
+            maxLength={300}
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+          />
+          <Button type="submit" disabled={!title.trim() || add.isPending}>
+            {t('topics.add')}
+          </Button>
+        </form>
+        <Select
+          label={t('topics.filterNiche')}
+          value={niche}
+          onChange={(event) => setNiche(event.target.value)}
+          options={[
+            ['*', t('topics.allNiches')],
+            ['', t('topics.noNiche')],
+            ...niches.map((n) => [n.id, n.name] as const),
+          ]}
+        />
+      </div>
+      {add.isError && <ErrorText error={add.error} />}
+      {move.isError && <ErrorText error={move.error} />}
+      {topics.data.length === 0 ? (
+        <EmptyState title={t('topics.emptyTitle')} text={t('topics.emptyText')} />
+      ) : (
+        <>
+          <div className="grid auto-cols-[minmax(13rem,1fr)] grid-flow-col gap-3 overflow-x-auto pb-3">
+            {topicStatuses.map((status) => {
+              const cards = shown.filter((topic) => topic.status === status)
+              return (
+                <section
+                  key={status}
+                  aria-label={t(`topics.status.${status}`)}
+                  className={`rounded-lg p-3 ${over === status ? 'bg-selected' : 'bg-hover'}`}
+                  onDragOver={(event) => {
+                    event.preventDefault()
+                    setOver(status)
+                  }}
+                  onDragLeave={() => setOver(null)}
+                  onDrop={(event) => {
+                    event.preventDefault()
+                    setOver(null)
+                    const id = Number(event.dataTransfer.getData('text/plain'))
+                    if (topics.data.some((topic) => topic.id === id)) move.mutate({ id, status })
+                  }}
+                >
+                  <h2 className="mb-3 font-medium">
+                    {t(`topics.status.${status}`)}{' '}
+                    <span className="text-muted">{cards.length}</span>
+                  </h2>
+                  <ul className="flex flex-col gap-3">
+                    {cards.map((topic) => {
+                      const similar = similarTo(topic)
+                      return (
+                        <li
+                          key={topic.id}
+                          draggable
+                          onDragStart={(event) =>
+                            event.dataTransfer.setData('text/plain', String(topic.id))
+                          }
+                          className="border-line bg-surface flex flex-col gap-2 rounded-md border p-3 text-sm"
+                        >
+                          <Link
+                            to={`/topics/topic/${topic.id}`}
+                            className="font-medium hover:underline"
+                          >
+                            {topic.title}
+                          </Link>
+                          {topic.labels.length > 0 && (
+                            <p className="flex flex-wrap gap-1">
+                              {topic.labels.map((label) => (
+                                <Tag key={label}>{label}</Tag>
+                              ))}
+                            </p>
+                          )}
+                          {similar && (
+                            <p className="text-danger">{t('topics.similar', { title: similar })}</p>
+                          )}
+                          {/* The keyboard way to move a card. */}
+                          <Select
+                            hideLabel
+                            label={t('topics.move', { title: topic.title })}
+                            value={topic.status}
+                            onChange={(event) =>
+                              move.mutate({
+                                id: topic.id,
+                                status: event.target.value as TopicStatus,
+                              })
+                            }
+                            options={topicStatuses.map((name) => [
+                              name,
+                              t(`topics.status.${name}`),
+                            ])}
+                          />
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </section>
+              )
+            })}
+          </div>
+          <div className="flex gap-3">
+            <SaveFile
+              name="openniche-topics"
+              kind="csv"
+              content={() => topicsToCsv(shown, niches)}
+              disabled={shown.length === 0}
+            >
+              {t('common.exportCsv')}
+            </SaveFile>
+            <SaveFile
+              name="openniche-topics"
+              kind="md"
+              content={() => topicsToMarkdown(shown, new Date())}
+              disabled={shown.length === 0}
+            >
+              {t('common.exportMd')}
+            </SaveFile>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
