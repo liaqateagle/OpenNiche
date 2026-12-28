@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>How to get a free YouTube API key</title>
+<meta name="description" content="Get a free YouTube Data API v3 key in about 5 minutes, keep it safe, and see how the daily limit is used." />
+<meta name="google-site-verification" content="bYhWcV_1CxJjEK05kvDzS5bNq8mzMl6MxPdq6jWx76k" />
+<link rel="canonical" href="https://liaqateagle.github.io/OpenNiche/youtube-key.html" />
+<link rel="icon" href="icon.svg" type="image/svg+xml" />
+<link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="style.css" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="OpenNiche" />
+<meta property="og:title" content="How to get a free YouTube API key" />
+<meta property="og:description" content="Get a free YouTube Data API v3 key in about 5 minutes, keep it safe, and see how the daily limit is used." />
+<meta property="og:url" content="https://liaqateagle.github.io/OpenNiche/youtube-key.html" />
+<meta property="og:image" content="https://liaqateagle.github.io/OpenNiche/images/home.png" />
+<meta name="twitter:card" content="summary_large_image" />
+
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top"><div class="wrap">
+<a class="brand" href="index.html"><img src="icon.svg" alt="" width="32" height="32" />OpenNiche</a>
+<nav aria-label="Main menu">
+<a href="how-to-use.html">Guide</a>
+<a href="youtube-key.html" aria-current="page">YouTube key</a>
+<a href="ai-providers.html">Choose an AI</a>
+<a href="problems.html">Problems</a>
+<a href="https://github.com/liaqateagle/OpenNiche">GitHub</a>
+</nav>
+</div></header>
+<main id="content">
+<div class="wrap guide">
+<aside><nav aria-label="Guides"><a href="how-to-use.html">Full guide</a>
+<a href="first-research.html">Quick start</a>
+<a href="youtube-key.html" aria-current="page">YouTube key</a>
+<a href="ai-providers.html">Choose an AI</a>
+<a href="problems.html">Problems</a>
+<a href="privacy.html">Privacy</a></nav></aside>
+<article><h1 id="get-a-free-youtube-key">Get a free YouTube key</h1>
+<p>You need a Google account. YouTube gives every project a free daily limit: 100 searches and 10,000 units for everything else.</p>
+<ol>
+<li><a href="https://console.cloud.google.com/projectcreate">Create a project</a> in the Google Cloud console. Any name is fine.</li>
+<li>Open <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com">YouTube Data API v3</a>, check that your project is selected at the top, and press <strong>Enable</strong>.</li>
+<li>Open <a href="https://console.cloud.google.com/apis/credentials">Credentials</a>, press <strong>Create credentials</strong>, then <strong>API key</strong>.</li>
+<li>Under <strong>API restrictions</strong>, choose only <strong>YouTube Data API v3</strong>. If someone finds your key, they cannot use it for other Google services.</li>
+<li>Leave <strong>Application restrictions</strong> on <strong>None</strong>. The other choices are for websites and phone apps, and would block OpenNiche.</li>
+<li>Copy the key. In OpenNiche, paste it in the welcome steps or under <strong>Settings → YouTube</strong>, and press <strong>Check and save</strong>.</li>
+</ol>
+<p>Google may show its pages differently over time. The names of the buttons usually stay close to these.</p>
+<h2 id="keep-it-safe">Keep it safe</h2>
+<ul>
+<li>Do not share your key, and do not put it in screenshots.</li>
+<li>Use one project for OpenNiche. Google does not allow several projects to get more quota.</li>
+<li>If your key becomes public, delete it on the Credentials page and make a new one.</li>
+</ul>
+<h2 id="how-the-limit-is-used">How the limit is used</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Searches</th>
+<th>Units</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Search, for each page of up to 50 videos</td>
+<td>1</td>
+<td>up to 2</td>
+</tr>
+<tr>
+<td>The same search again within 24 hours</td>
+<td>0</td>
+<td>0 to 2</td>
+</tr>
+<tr>
+<td>Last 50 uploads of a channel</td>
+<td>0</td>
+<td>3</td>
+</tr>
+<tr>
+<td>Compare with the channel, for each channel</td>
+<td>0</td>
+<td>about 2</td>
+</tr>
+<tr>
+<td>Comments, for each video</td>
+<td>0</td>
+<td>1</td>
+</tr>
+</tbody></table></div>
+<p>The limit starts again at midnight Pacific time. You can set lower limits in <strong>Settings → YouTube</strong>.</p>
+</article>
+</div>
+</main>
+<footer><div class="wrap">
+<nav aria-label="More pages">
+<a href="how-to-use.html">Full guide</a>
+<a href="first-research.html">Quick start</a>
+<a href="youtube-key.html" aria-current="page">YouTube key</a>
+<a href="ai-providers.html">Choose an AI</a>
+<a href="problems.html">Problems</a>
+<a href="privacy.html">Privacy</a>
+<a href="https://github.com/liaqateagle/OpenNiche/releases">All versions</a>
+<a href="https://github.com/liaqateagle/OpenNiche/issues">Report a problem</a>
+<a href="https://github.com/liaqateagle/OpenNiche/blob/main/TERMS.md">Terms</a>
+</nav>
+<p>OpenNiche is free software under the GPL-3.0 license. It is an independent project. It is not made, approved or sponsored by YouTube or Google.</p>
+</div></footer>
+</body>
+</html>

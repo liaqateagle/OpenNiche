@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>How to use OpenNiche: the full guide with pictures</title>
+<meta name="description" content="Every page of OpenNiche explained with pictures: find a YouTube niche, pick a video idea, and write the title, plan and script." />
+<meta name="google-site-verification" content="bYhWcV_1CxJjEK05kvDzS5bNq8mzMl6MxPdq6jWx76k" />
+<link rel="canonical" href="https://liaqateagle.github.io/OpenNiche/how-to-use.html" />
+<link rel="icon" href="icon.svg" type="image/svg+xml" />
+<link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="style.css" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="OpenNiche" />
+<meta property="og:title" content="How to use OpenNiche: the full guide with pictures" />
+<meta property="og:description" content="Every page of OpenNiche explained with pictures: find a YouTube niche, pick a video idea, and write the title, plan and script." />
+<meta property="og:url" content="https://liaqateagle.github.io/OpenNiche/how-to-use.html" />
+<meta property="og:image" content="https://liaqateagle.github.io/OpenNiche/images/home.png" />
+<meta name="twitter:card" content="summary_large_image" />
+
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top"><div class="wrap">
+<a class="brand" href="index.html"><img src="icon.svg" alt="" width="32" height="32" />OpenNiche</a>
+<nav aria-label="Main menu">
+<a href="how-to-use.html" aria-current="page">Guide</a>
+<a href="youtube-key.html">YouTube key</a>
+<a href="ai-providers.html">Choose an AI</a>
+<a href="problems.html">Problems</a>
+<a href="https://github.com/liaqateagle/OpenNiche">GitHub</a>
+</nav>
+</div></header>
+<main id="content">
+<div class="wrap guide">
+<aside><nav aria-label="Guides"><a href="how-to-use.html" aria-current="page">Full guide</a>
+<a href="first-research.html">Quick start</a>
+<a href="youtube-key.html">YouTube key</a>
+<a href="ai-providers.html">Choose an AI</a>
+<a href="problems.html">Problems</a>
+<a href="privacy.html">Privacy</a></nav></aside>
+<article><h1 id="how-to-use-openniche">How to use OpenNiche</h1>
+<p>This guide shows every page of the app with pictures. For the short version, read <a href="first-research.html">From nothing to your first script</a>.</p>
+<p>The pictures show made-up videos and channels. The grey boxes are where YouTube&#39;s pictures appear in the real app.</p>
+<p><strong>Contents</strong></p>
+<ol>
+<li><a href="#1-start-the-app">Start the app</a></li>
+<li><a href="#2-set-it-up">Set it up</a></li>
+<li><a href="#3-find-your-niche">Find your niche</a></li>
+<li><a href="#4-pick-an-idea">Pick an idea</a></li>
+<li><a href="#5-make-the-video">Make the video</a></li>
+<li><a href="#6-come-back-the-next-day">Come back the next day</a></li>
+<li><a href="#7-look-around-on-youtube">Look around on YouTube</a></li>
+<li><a href="#8-settings">Settings</a></li>
+<li><a href="#9-what-it-costs">What it costs</a></li>
+<li><a href="#10-tips">Tips</a></li>
+</ol>
+<h2 id="1-start-the-app">1. Start the app</h2>
+<p><strong>On Windows:</strong> download the file that ends in <code>-setup.exe</code> from the <a href="https://github.com/liaqateagle/OpenNiche/releases/latest">latest release</a>, open it and follow the steps. If Windows warns you, read <a href="problems.html#windows-warns-about-the-installer">what to do</a>.</p>
+<p><strong>On macOS and Linux:</strong> build the app on your own computer.</p>
+<ol>
+<li><p>Install <a href="https://git-scm.com/downloads">Git</a>, <a href="https://nodejs.org">Node.js</a> 22 or newer, <a href="https://rustup.rs">Rust</a>, and the <a href="https://v2.tauri.app/start/prerequisites/">Tauri system requirements</a> for your computer.</p>
+</li>
+<li><p>Open a terminal and run:</p>
+<pre tabindex="0"><code class="language-sh">git clone https://github.com/liaqateagle/OpenNiche.git
+cd OpenNiche
+npm install
+</code></pre>
+</li>
+<li><p>Build the installer. This takes several minutes:</p>
+<pre tabindex="0"><code class="language-sh">npm run tauri build
+</code></pre>
+</li>
+<li><p>Open the installer in <code>src-tauri/target/release/bundle</code>.</p>
+</li>
+</ol>
+<p>You can also start the app without an installer, with <code>npm run app</code>.</p>
+<p>Only want to look? In the same folder, <code>npm run demo</code> opens the app in your browser with made-up data. It needs no Rust and no keys.</p>
+<h2 id="2-set-it-up">2. Set it up</h2>
+<p>The first time, the app asks a few things in four steps.</p>
+<p><img src="images/setup-welcome.png" alt="The welcome step, with three short steps that explain the app" width="1280" height="860" loading="lazy" /></p>
+<p><strong>Steps 1 and 2: welcome and privacy.</strong> Read what is stored and what is sent, tick the box and press <strong>Continue</strong>.</p>
+<p><strong>Step 3: connect YouTube.</strong> You need a free key from Google. It takes about 5 minutes. Follow the four steps on the screen, or the <a href="youtube-key.html">guide with more detail</a>. Paste the key and press <strong>Check and save</strong>.</p>
+<p><img src="images/setup-youtube.png" alt="The YouTube step, with four steps to get a key and a field to paste it" width="1280" height="860" loading="lazy" /></p>
+<p><strong>Step 4: choose an AI.</strong> The AI finds niches and ideas for you. If you are not sure, take <strong>Groq</strong>: it is free to start. Get its key, paste it, press <strong>Connect</strong>, choose a model and press <strong>Use this model</strong>. <a href="ai-providers.html">Compare the AI choices</a>.</p>
+<p><img src="images/setup-ai.png" alt="The AI step, with eight choices" width="1280" height="860" loading="lazy" /></p>
+<p>You can press <strong>Skip for now</strong> and connect both later in <strong>Settings</strong>. Without YouTube the app cannot search. Without an AI you can still search, save and plan by hand.</p>
+<h2 id="3-find-your-niche">3. Find your niche</h2>
+<p>A niche is a small, clear subject for a channel. &quot;Cooking&quot; is too wide. &quot;Cheap dinners for students&quot; is a niche.</p>
+<p><img src="images/home-start.png" alt="The Home page for a new user, with one question to answer" width="1280" height="860" loading="lazy" /></p>
+<ol>
+<li>Choose who you are:<ul>
+<li><strong>I am starting a new channel:</strong> type what you like, or press an example.</li>
+<li><strong>I already have a channel:</strong> paste the link of your channel. The app looks at your videos first.</li>
+</ul>
+</li>
+<li>For better results, open <strong>More about me</strong>. You can say who should watch, the language and country, if you want to show your face, how much time and money you have, and what to leave out. You also choose how thorough the app should be: 3, 5 or 10 searches.</li>
+<li>Press <strong>Find my niches</strong>.</li>
+</ol>
+<p>The first time you use an AI, the app shows what it will send. Read it and press <strong>OK, continue</strong>.</p>
+<p><img src="images/niche-working.png" alt="The app shows its steps while it works" width="1280" height="860" loading="lazy" /></p>
+<p>This takes about a minute. Keep the page open. With a free AI it can take longer.</p>
+<p><img src="images/niche-choose.png" alt="Three niches to choose from, each with a button to choose it" width="1280" height="860" loading="lazy" /></p>
+<p>Now compare the niches:</p>
+<ul>
+<li><strong>See the videos</strong> opens the niche with the real videos behind it. Always look at them, because the AI can be wrong.</li>
+<li><strong>Tick to compare</strong> puts two or more niches side by side.</li>
+<li><strong>Not for me</strong> hides a niche. You can bring it back.</li>
+<li><strong>Choose this niche</strong> makes it yours. The app then looks for 10 ideas right away.</li>
+</ul>
+<p>The page of a niche tells you who watches, why it may suit you, what could be difficult and what the app does not know. Below that are the videos, the channels and a few questions to ask yourself.</p>
+<p><img src="images/niche-details.png" alt="The page of one niche" width="1280" height="860" loading="lazy" /></p>
+<p>You can choose another niche at any time under <strong>My niche</strong>.</p>
+<h3 id="without-ai-or-with-full-control">Without AI, or with full control</h3>
+<p>Open <strong>More about me</strong> and press <strong>Choose the searches myself</strong>. You type the searches, look at the videos and add your own niche.</p>
+<h2 id="4-pick-an-idea">4. Pick an idea</h2>
+<p><img src="images/ideas-new.png" alt="New ideas for the chosen niche" width="1280" height="860" loading="lazy" /></p>
+<ul>
+<li><strong>More about this idea</strong> shows the first sentences, the steps, how much work it is and the videos behind it.</li>
+<li><strong>Save for later</strong> keeps the idea under <strong>My ideas</strong>.</li>
+<li><strong>Make this video</strong> starts the video.</li>
+</ul>
+<h3 id="more-ways-to-get-ideas">More ways to get ideas</h3>
+<p>Open <strong>My ideas → Get new ideas</strong>:</p>
+<p><img src="images/ideas-ways.png" alt="Four ways to get new ideas" width="1280" height="860" loading="lazy" /></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Choice</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Ideas for my niche</strong></td>
+<td>Press <strong>Give me 10 ideas</strong>. Under <strong>More options</strong> you choose how many, for whom and which kind</td>
+</tr>
+<tr>
+<td><strong>What viewers ask</strong></td>
+<td>Paste up to 10 video links, press <strong>Read the comments</strong>, then <strong>Find the questions</strong>. Save good ones as ideas</td>
+</tr>
+<tr>
+<td><strong>Does it exist already?</strong></td>
+<td>Type your own ideas, one on each line. The app shows similar videos that you already loaded</td>
+</tr>
+<tr>
+<td><strong>Ideas from another language</strong></td>
+<td>Compare a subject in two languages and see what is missing in yours. This uses 2 searches</td>
+</tr>
+</tbody></table></div>
+<h3 id="all-your-ideas-in-one-place">All your ideas in one place</h3>
+<p><strong>My ideas</strong> shows what is an idea, what you are making and what is published. Type your own idea at the top and press <strong>Add</strong>.</p>
+<p><img src="images/ideas-board.png" alt="The board of ideas, with columns for ideas, making it and published" width="1280" height="860" loading="lazy" /></p>
+<h2 id="5-make-the-video">5. Make the video</h2>
+<p>A video has five parts. Everything is saved by itself, so you can stop at any time.</p>
+<p><strong>1. Title.</strong> Keep it, change it, or press <strong>Suggest titles</strong> and take one with <strong>Use this</strong>. Choose the day you want to publish.</p>
+<p><img src="images/video-title.png" alt="The title part of a video" width="1280" height="860" loading="lazy" /></p>
+<p><strong>2. Plan.</strong> Press <strong>Write a first plan for me</strong>, or fill it in yourself. Then change what does not fit. <strong>Write again</strong> makes a new version of one field only.</p>
+<p><img src="images/video-plan.png" alt="The plan part of a video, filled in" width="1280" height="860" loading="lazy" /></p>
+<p><strong>3. Script.</strong> Press <strong>Write a first script for me</strong>. You also get a text to put under the video, and tags. Change the script until it sounds like you. Check every place marked <code>[Check: …]</code>, because the AI can be wrong about facts.</p>
+<p><img src="images/video-script.png" alt="The script part of a video" width="1280" height="860" loading="lazy" /></p>
+<p><strong>4. Check.</strong> Simple rules show what is good and what to look at. <strong>Ask the AI for tips</strong> gives more advice. Then film your video and upload it to YouTube yourself. OpenNiche does not upload anything.</p>
+<p><img src="images/video-check.png" alt="The check part of a video, with a list of rules" width="1280" height="860" loading="lazy" /></p>
+<p><strong>5. After.</strong> When the video is online, paste its link and write down what worked. The app can show how many views it has.</p>
+<p><img src="images/video-after.png" alt="The part for after the video is online" width="1280" height="860" loading="lazy" /></p>
+<h2 id="6-come-back-the-next-day">6. Come back the next day</h2>
+<p><strong>Home</strong> always shows the videos you are working on and the next thing to do for each one.</p>
+<p><img src="images/home.png" alt="The Home page with two videos and an idea" width="1280" height="860" loading="lazy" /></p>
+<p>Under <strong>My videos</strong> you find all videos, and two more pages:</p>
+<ul>
+<li><p><strong>Calendar</strong> shows your videos by day. <strong>Save for my phone or Google calendar</strong> makes a calendar file.</p>
+<p><img src="images/calendar.png" alt="The calendar with one planned video" width="1280" height="860" loading="lazy" /></p>
+</li>
+<li><p><strong>Learn from a video</strong> explains how a good video is made. On YouTube, open <strong>Show transcript</strong> under a video, copy the text and paste it here.</p>
+<p><img src="images/learn.png" alt="The page to paste the text of a video" width="1280" height="860" loading="lazy" /></p>
+</li>
+</ul>
+<h2 id="7-look-around-on-youtube">7. Look around on YouTube</h2>
+<h3 id="search-youtube">Search YouTube</h3>
+<p>Type a subject and press <strong>Search</strong>. Under <strong>More options</strong> you choose the date, length, country, language and order. <strong>Narrow the results</strong> hides videos you do not want, such as those of very big channels. It is free.</p>
+<p><img src="images/search-results.png" alt="Search results for the word history" width="1280" height="860" loading="lazy" /></p>
+<p>The yellow box in the picture appears only when estimates are on. <a href="#estimates">Read about estimates</a>.</p>
+<p>Tick videos to do something with them. A bar opens at the bottom: save them, add them to a niche, see what viewers ask, compare their pictures, or save them as a table file.</p>
+<p><img src="images/search-ticked.png" alt="A bar with actions for three ticked videos" width="1280" height="860" loading="lazy" /></p>
+<p><strong>Keep this search</strong> saves the search under <strong>My saved searches</strong>. There the app can check it every day, which uses 1 search a day.</p>
+<h3 id="saved-videos">Saved videos</h3>
+<p>Everything you saved, with your notes, folders and labels. Tick videos to change several at once.</p>
+<p><img src="images/saved.png" alt="Saved videos with a folder and a label" width="1280" height="860" loading="lazy" /></p>
+<h3 id="other-channels">Other channels</h3>
+<p>Paste the link of a channel, or type its name like <code>@name</code>, and press <strong>Show it</strong>. Look at its videos and press <strong>Follow</strong> to hear about new ones.</p>
+<p><img src="images/channels.png" alt="The channels you follow" width="1280" height="860" loading="lazy" /></p>
+<ul>
+<li><strong>What is new</strong> shows new videos and changed titles.</li>
+<li><strong>Compare</strong> puts 2 to 5 channels side by side.</li>
+<li><strong>Work together</strong> shows channels you follow that are about your size.</li>
+</ul>
+<p><img src="images/channels-news.png" alt="News about a changed title" width="1280" height="860" loading="lazy" /></p>
+<p>There is also a <a href="https://github.com/liaqateagle/OpenNiche/blob/main/extension/README.md">browser extension</a> that sends a video or channel from your browser to the app.</p>
+<h3 id="more-tools">More tools</h3>
+<p>This page shows four other apps from the maker of OpenNiche, for the work after planning: voice, video, Shorts and subtitles. They are separate, and their full versions cost money. You do not need them to use OpenNiche.</p>
+<p><img src="images/tools.png" alt="The page with four other apps" width="1280" height="860" loading="lazy" /></p>
+<h2 id="8-settings">8. Settings</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Section</th>
+<th>What you can do</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>YouTube</strong></td>
+<td>Check, replace or delete your key. See what you used today. Set lower limits</td>
+</tr>
+<tr>
+<td><strong>AI</strong></td>
+<td>Change the AI or the model, and test if it works well</td>
+</tr>
+<tr>
+<td><strong>Searches</strong></td>
+<td>Choose the country, language and dates every search starts with. Turn on estimates</td>
+</tr>
+<tr>
+<td><strong>My data</strong></td>
+<td>Save or restore a backup. Delete YouTube data, or everything</td>
+</tr>
+<tr>
+<td><strong>App</strong></td>
+<td>Light or dark, notifications, and use with an AI assistant</td>
+</tr>
+</tbody></table></div>
+<p><img src="images/settings-youtube.png" alt="The YouTube settings" width="1280" height="860" loading="lazy" /></p>
+<p><img src="images/settings-ai.png" alt="The AI settings" width="1280" height="860" loading="lazy" /></p>
+<h3 id="estimates">Estimates</h3>
+<p>Estimates show which videos did better than usual for their channel. They are off at the start. YouTube&#39;s rules do not allow apps to calculate such numbers without approval, and OpenNiche does not have this approval. YouTube could limit the API access of your Google project. Read the text in <strong>Settings → Searches</strong> before you turn them on.</p>
+<p><img src="images/settings-research.png" alt="The settings for searches and estimates" width="1280" height="860" loading="lazy" /></p>
+<h3 id="backups">Backups</h3>
+<p>Save a backup now and then under <strong>Settings → My data</strong>. It has your research and settings, but not your keys.</p>
+<p><img src="images/settings-data.png" alt="The data settings, with backup and restore" width="1280" height="860" loading="lazy" /></p>
+<h3 id="dark-theme">Dark theme</h3>
+<p>Under <strong>Settings → App</strong> you choose light, dark, or the same as your system.</p>
+<p><img src="images/home-dark.png" alt="The Home page in the dark theme" width="1280" height="860" loading="lazy" /></p>
+<h2 id="9-what-it-costs">9. What it costs</h2>
+<p>OpenNiche is free. YouTube gives you 100 free searches a day. The box at the bottom of the menu shows how many are left.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>What you do</th>
+<th>Searches</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Find my niches</td>
+<td>3, 5 or 10, depending on your choice</td>
+</tr>
+<tr>
+<td>Search YouTube</td>
+<td>1 for each page of up to 50 videos</td>
+</tr>
+<tr>
+<td>The same search within 24 hours</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Ideas, titles, plans and scripts</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Read comments, look at a channel</td>
+<td>0, but it uses a few other requests</td>
+</tr>
+</tbody></table></div>
+<p>The searches fill up again at midnight Pacific time. The AI has its own limits and prices, which depend on the company you chose.</p>
+<h2 id="10-tips">10. Tips</h2>
+<ul>
+<li>Start with something you really like. You will make many videos about it.</li>
+<li>Look at the videos behind a niche before you choose it. Small channels with many views are a good sign.</li>
+<li>Use the AI&#39;s texts as a first version, never as the last one.</li>
+<li>Video details disappear after 30 days, because YouTube asks for this. Your notes and ideas stay. Press <strong>Load details again</strong> to see them.</li>
+<li>Something does not work? Read <a href="problems.html">When something goes wrong</a>, or open <strong>Help</strong> in the app.</li>
+</ul>
+</article>
+</div>
+</main>
+<footer><div class="wrap">
+<nav aria-label="More pages">
+<a href="how-to-use.html" aria-current="page">Full guide</a>
+<a href="first-research.html">Quick start</a>
+<a href="youtube-key.html">YouTube key</a>
+<a href="ai-providers.html">Choose an AI</a>
+<a href="problems.html">Problems</a>
+<a href="privacy.html">Privacy</a>
+<a href="https://github.com/liaqateagle/OpenNiche/releases">All versions</a>
+<a href="https://github.com/liaqateagle/OpenNiche/issues">Report a problem</a>
+<a href="https://github.com/liaqateagle/OpenNiche/blob/main/TERMS.md">Terms</a>
+</nav>
+<p>OpenNiche is free software under the GPL-3.0 license. It is an independent project. It is not made, approved or sponsored by YouTube or Google.</p>
+</div></footer>
+</body>
+</html>

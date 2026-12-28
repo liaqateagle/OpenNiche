@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>OpenNiche privacy</title>
+<meta name="description" content="What OpenNiche stores on your computer, what leaves it, and how to delete everything." />
+<meta name="google-site-verification" content="bYhWcV_1CxJjEK05kvDzS5bNq8mzMl6MxPdq6jWx76k" />
+<link rel="canonical" href="https://liaqateagle.github.io/OpenNiche/privacy.html" />
+<link rel="icon" href="icon.svg" type="image/svg+xml" />
+<link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="style.css" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="OpenNiche" />
+<meta property="og:title" content="OpenNiche privacy" />
+<meta property="og:description" content="What OpenNiche stores on your computer, what leaves it, and how to delete everything." />
+<meta property="og:url" content="https://liaqateagle.github.io/OpenNiche/privacy.html" />
+<meta property="og:image" content="https://liaqateagle.github.io/OpenNiche/images/home.png" />
+<meta name="twitter:card" content="summary_large_image" />
+
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top"><div class="wrap">
+<a class="brand" href="index.html"><img src="icon.svg" alt="" width="32" height="32" />OpenNiche</a>
+<nav aria-label="Main menu">
+<a href="how-to-use.html">Guide</a>
+<a href="youtube-key.html">YouTube key</a>
+<a href="ai-providers.html">Choose an AI</a>
+<a href="problems.html">Problems</a>
+<a href="https://github.com/liaqateagle/OpenNiche">GitHub</a>
+</nav>
+</div></header>
+<main id="content">
+<div class="wrap guide">
+<aside><nav aria-label="Guides"><a href="how-to-use.html">Full guide</a>
+<a href="first-research.html">Quick start</a>
+<a href="youtube-key.html">YouTube key</a>
+<a href="ai-providers.html">Choose an AI</a>
+<a href="problems.html">Problems</a>
+<a href="privacy.html" aria-current="page">Privacy</a></nav></aside>
+<article><h1 id="privacy">Privacy</h1>
+<p>OpenNiche runs on your computer. The project has no server, no accounts and no tracking, so its developers receive nothing about you.</p>
+<h2 id="what-is-stored-on-your-computer">What is stored on your computer</h2>
+<ul>
+<li><strong>Your research and settings</strong>, in the app&#39;s data folder. Settings → My data shows where it is.</li>
+<li><strong>Details loaded from YouTube</strong>, such as video titles and view counts, in the same folder.</li>
+<li><strong>Your keys</strong>, in your system&#39;s password store: Windows Credential Manager, macOS Keychain or the Linux Secret Service. If you choose &quot;only until I close the app&quot;, a key stays only in memory. Backups never contain keys or YouTube data. YouTube data is deleted after 30 days if it is not loaded again.</li>
+</ul>
+<h2 id="what-leaves-your-computer">What leaves your computer</h2>
+<ul>
+<li><strong>To YouTube:</strong> your YouTube key and your requests, such as a search. OpenNiche uses YouTube API Services, so the <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a> and the <a href="https://policies.google.com/privacy">Google Privacy Policy</a> apply.</li>
+<li><strong>To the AI provider you choose:</strong> your key for that provider and the text needed for the task, such as video titles. Its own terms and privacy policy apply. On Gemini&#39;s free tier, Google may use what you send to improve its products, and people may review it. Ollama on your own computer sends nothing away.</li>
+</ul>
+<p>Nothing is sent to an AI provider if you do not connect one.</p>
+<p>The page <strong>More tools</strong> shows other apps from the maker of OpenNiche. It loads nothing from the internet and sends nothing. If you press <strong>See the offer</strong>, the website opens in your browser and has its own privacy policy.</p>
+<ul>
+<li><strong>To an AI assistant, only if you allow it:</strong> Settings → App can let an assistant on your computer, such as Claude Desktop, use OpenNiche. It is off at first. The assistant can read your niches, topics and loaded videos, and its provider then receives what it reads. It cannot read your keys.</li>
+</ul>
+<p>The browser extension sends only the ID or handle of the page you choose, and only to the app on your computer.</p>
+<h2 id="deleting-your-data">Deleting your data</h2>
+<p>Settings → My data → <strong>Delete everything</strong> removes your research, settings and keys from this computer. It does not remove backups that you saved yourself, or what YouTube or an AI provider keeps. You can delete a key itself in the Google Cloud console or on the AI provider&#39;s website.</p>
+<h2 id="changes">Changes</h2>
+<p>Changes to this page are visible in the project&#39;s history. For questions, open an issue on GitHub.</p>
+</article>
+</div>
+</main>
+<footer><div class="wrap">
+<nav aria-label="More pages">
+<a href="how-to-use.html">Full guide</a>
+<a href="first-research.html">Quick start</a>
+<a href="youtube-key.html">YouTube key</a>
+<a href="ai-providers.html">Choose an AI</a>
+<a href="problems.html">Problems</a>
+<a href="privacy.html" aria-current="page">Privacy</a>
+<a href="https://github.com/liaqateagle/OpenNiche/releases">All versions</a>
+<a href="https://github.com/liaqateagle/OpenNiche/issues">Report a problem</a>
+<a href="https://github.com/liaqateagle/OpenNiche/blob/main/TERMS.md">Terms</a>
+</nav>
+<p>OpenNiche is free software under the GPL-3.0 license. It is an independent project. It is not made, approved or sponsored by YouTube or Google.</p>
+</div></footer>
+</body>
+</html>

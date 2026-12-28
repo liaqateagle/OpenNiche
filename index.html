@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>OpenNiche: free YouTube niche finder and video idea tool</title>
+<meta name="description" content="Free, open source desktop app to find a YouTube niche, get video ideas from real videos, and write the plan and script for your next video." />
+<meta name="google-site-verification" content="bYhWcV_1CxJjEK05kvDzS5bNq8mzMl6MxPdq6jWx76k" />
+<link rel="canonical" href="https://liaqateagle.github.io/OpenNiche/" />
+<link rel="icon" href="icon.svg" type="image/svg+xml" />
+<link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="style.css" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="OpenNiche" />
+<meta property="og:title" content="OpenNiche: free YouTube niche finder and video idea tool" />
+<meta property="og:description" content="Free, open source desktop app to find a YouTube niche, get video ideas from real videos, and write the plan and script for your next video." />
+<meta property="og:url" content="https://liaqateagle.github.io/OpenNiche/" />
+<meta property="og:image" content="https://liaqateagle.github.io/OpenNiche/images/home.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"OpenNiche","description":"Free, open source desktop app to find a YouTube niche, get video ideas from real videos, and write the plan and script for your next video.","url":"https://liaqateagle.github.io/OpenNiche/","applicationCategory":"MultimediaApplication","operatingSystem":"Windows, macOS, Linux","softwareVersion":"0.1.0","downloadUrl":"https://github.com/liaqateagle/OpenNiche/releases/download/v0.1.0/OpenNiche_0.1.0_x64-setup.exe","license":"https://www.gnu.org/licenses/gpl-3.0.html","screenshot":"https://liaqateagle.github.io/OpenNiche/images/home.png","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is OpenNiche really free?","acceptedAnswer":{"@type":"Answer","text":"Yes. The app is free and open source. YouTube gives you 100 free searches a day. Some AI companies, such as Groq and Gemini, are free up to a limit. Others cost money, and you pay them directly."}},{"@type":"Question","name":"How do I find a good YouTube niche?","acceptedAnswer":{"@type":"Answer","text":"Start with a subject you know or like, and make it smaller. \"Cooking\" is too wide. \"Cheap dinners for students\" is a niche. Then look at real videos: if small channels get many views, people want more of it. OpenNiche collects these videos for you. It cannot promise success, because that depends on your videos."}},{"@type":"Question","name":"Can I use it for a faceless YouTube channel?","acceptedAnswer":{"@type":"Answer","text":"Yes. Open More about me and choose Without showing my face. The niches and ideas then take this into account."}},{"@type":"Question","name":"Do I need to know how to code?","acceptedAnswer":{"@type":"Answer","text":"Not on Windows: download the installer and follow the steps. On macOS and Linux you type a few commands to build the app."}},{"@type":"Question","name":"Why do I need my own YouTube key?","acceptedAnswer":{"@type":"Answer","text":"The key lets the app search YouTube in your name, with your own free daily limit. It takes about 5 minutes to get one. Follow the steps."}},{"@type":"Question","name":"Does it work in other languages?","acceptedAnswer":{"@type":"Answer","text":"You can search for videos in other languages, and the AI writes video titles and scripts in the language of your channel. The menus and explanations are in English for now."}},{"@type":"Question","name":"Does it download or upload videos?","acceptedAnswer":{"@type":"Answer","text":"No. It only reads information about videos through YouTube's official API. You film and upload your videos yourself."}},{"@type":"Question","name":"Something does not work. What now?","acceptedAnswer":{"@type":"Answer","text":"Read When something goes wrong, or open an issue."}}]}</script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top"><div class="wrap">
+<a class="brand" href="index.html"><img src="icon.svg" alt="" width="32" height="32" />OpenNiche</a>
+<nav aria-label="Main menu">
+<a href="how-to-use.html">Guide</a>
+<a href="youtube-key.html">YouTube key</a>
+<a href="ai-providers.html">Choose an AI</a>
+<a href="problems.html">Problems</a>
+<a href="https://github.com/liaqateagle/OpenNiche">GitHub</a>
+</nav>
+</div></header>
+<main id="content">
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <h1>Know what your next YouTube video should be</h1>
+      <p>
+        OpenNiche finds a niche for your channel, gives you ideas from real videos, and helps you
+        write the plan and the script. It is free and open source.
+      </p>
+      <div class="actions">
+        <a class="button" href="https://github.com/liaqateagle/OpenNiche/releases/download/v0.1.0/OpenNiche_0.1.0_x64-setup.exe">Download for Windows</a>
+        <a class="button quiet" href="how-to-use.html">See how it works</a>
+      </div>
+      <small>
+        Version 0.1.0, 5 MB. On macOS or Linux, <a href="#install">build it yourself</a>.
+      </small>
+    </div>
+    <img
+      src="images/home.png"
+      width="1280"
+      height="860"
+      alt="The Home page of OpenNiche, with two videos in progress and what to do next for each one"
+    />
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>A niche is a small, clear subject</h2>
+    <p class="lead">
+      Many channels start too wide. A small subject tells viewers what they will get, and tells you
+      what to film. OpenNiche helps you get from the first line to the last.
+    </p>
+    <ol class="narrow">
+      <li><b>Cooking</b> <span>Too wide. Everybody makes this.</span></li>
+      <li><b>Cheap cooking</b> <span>Better, but still for everyone.</span></li>
+      <li><b>Cheap dinners for students</b> <span>A niche. You know who is watching.</span></li>
+    </ol>
+  </div>
+</section>
+
+<section class="steps" id="how">
+  <div class="wrap">
+    <h2>From “I like history” to a finished script</h2>
+    <p class="lead">
+      You go through three steps. The first time takes about 15 minutes. The pictures show made-up
+      data.
+    </p>
+
+    <div class="step">
+      <div>
+        <span class="number is-niche">1</span>
+        <h3>Find your niche</h3>
+        <p>
+          Type something you like, or paste the link of your channel. The app searches YouTube, and
+          the AI sorts the videos it finds into small subjects.
+        </p>
+        <p>
+          Press <b>See the videos</b> to check the real videos behind each niche before you choose.
+        </p>
+        <a href="how-to-use.html#3-find-your-niche">More about finding a niche</a>
+      </div>
+      <img
+        class="shot"
+        src="images/niche-choose.png"
+        width="1280"
+        height="860"
+        loading="lazy"
+        alt="Three niches to choose from, such as Old kitchens and How it was built"
+      />
+    </div>
+
+    <div class="step">
+      <div>
+        <span class="number is-idea">2</span>
+        <h3>Pick an idea</h3>
+        <p>
+          You get 10 ideas for your niche. Each one has an angle, a first sentence, the steps of the
+          video, and the videos that show people are interested.
+        </p>
+        <p>
+          Need more? Collect the questions viewers ask in comments, or see what works in another
+          language.
+        </p>
+        <a href="how-to-use.html#4-pick-an-idea">More about ideas</a>
+      </div>
+      <img
+        class="shot"
+        src="images/ideas-new.png"
+        width="1280"
+        height="860"
+        loading="lazy"
+        alt="New video ideas, each with a button to make the video or save it for later"
+      />
+    </div>
+
+    <div class="step">
+      <div>
+        <span class="number is-plan">3</span>
+        <h3>Make the video</h3>
+        <p>
+          Go through title, plan, script and a last check. The AI writes a first version of each
+          part, and you change it until it sounds like you.
+        </p>
+        <p>Everything is saved by itself. Home always shows what to do next.</p>
+        <a href="how-to-use.html#5-make-the-video">More about making a video</a>
+      </div>
+      <img
+        class="shot"
+        src="images/video-plan.png"
+        width="1280"
+        height="860"
+        loading="lazy"
+        alt="The plan of a video, with what it should do, who it is for and what the viewer gets"
+      />
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <h2>Everything it can do</h2>
+    <div class="features">
+      <div>
+        <h3>Niche research</h3>
+        <ul class="plain">
+          <li>Start from an interest or from your own channel</li>
+          <li>Say who should watch, your language, country, time and budget</li>
+          <li>Ask for niches that work without showing your face</li>
+          <li>See what could be difficult, and what the app does not know</li>
+          <li>Compare niches, or look deeper into one</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Video ideas</h3>
+        <ul class="plain">
+          <li>10 ideas at a time, with the videos behind them</li>
+          <li>Questions from viewers’ comments</li>
+          <li>A check if similar videos exist among those you loaded</li>
+          <li>One subject compared in two languages</li>
+          <li>One board for all ideas, from idea to published</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Plans and scripts</h3>
+        <ul class="plain">
+          <li>Title suggestions and a warning when one is too similar</li>
+          <li>A first plan and a first script</li>
+          <li>Simple checks for title, description, tags and opening</li>
+          <li>A calendar with reminders</li>
+          <li>Learn how a good video is built from its text</li>
+        </ul>
+      </div>
+      <div>
+        <h3>YouTube search</h3>
+        <ul class="plain">
+          <li>Search by date, length, country and language</li>
+          <li>Narrow by views, subscribers or the age of the channel</li>
+          <li>Save videos with folders, notes and labels</li>
+          <li>Compare thumbnails side by side</li>
+          <li>Save results as a table file</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Other channels</h3>
+        <ul class="plain">
+          <li>Follow channels and hear about new videos</li>
+          <li>See when a channel changes a title</li>
+          <li>Compare 2 to 5 channels</li>
+          <li>Find channels of your size to work with</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Your choice of AI</h3>
+        <ul class="plain">
+          <li>Groq, Gemini, DeepSeek, OpenRouter, Claude, OpenAI or Ollama</li>
+          <li>Ollama runs on your own computer</li>
+          <li>Test a model before you use it</li>
+          <li>Search, save and plan without any AI</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="privacy" id="privacy">
+  <div class="wrap split">
+    <div>
+      <h2>Your ideas stay with you</h2>
+      <p style="margin-top: 1rem">
+        OpenNiche has no server. We cannot see your research, because it never comes to us.
+        <a href="privacy.html">Read the full privacy page.</a>
+      </p>
+    </div>
+    <ul class="plain">
+      <li>Your research is saved on your computer.</li>
+      <li>Your keys are kept in your computer’s password store.</li>
+      <li>There is no account and no tracking, in the app or on this website.</li>
+      <li>The app contacts only YouTube and the AI you choose.</li>
+      <li>Anyone can read <a href="https://github.com/liaqateagle/OpenNiche">the source code</a>.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="cost">
+  <div class="wrap">
+    <h2>What it costs</h2>
+    <p class="lead">
+      The app is free. You connect your own YouTube key and your own AI, so you pay nobody in
+      between.
+    </p>
+    <div class="scroll" style="margin-top: 1.5rem">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">What you need</th>
+            <th scope="col">Cost</th>
+            <th scope="col">How to get it</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>OpenNiche</td>
+            <td>Free</td>
+            <td><a href="https://github.com/liaqateagle/OpenNiche/releases/download/v0.1.0/OpenNiche_0.1.0_x64-setup.exe">Download it</a></td>
+          </tr>
+          <tr>
+            <td>A YouTube key from Google</td>
+            <td>Free, with 100 searches a day</td>
+            <td><a href="youtube-key.html">Follow the steps</a>, about 5 minutes</td>
+          </tr>
+          <tr>
+            <td>An AI</td>
+            <td>Groq and Gemini are free to start. Ollama is free. Others cost money</td>
+            <td><a href="ai-providers.html">Compare the choices</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="margin-top: 1.5rem">
+      Finding a niche uses 3, 5 or 10 searches. Ideas, titles, plans and scripts use none.
+    </p>
+  </div>
+</section>
+
+<section class="steps" id="install">
+  <div class="wrap split">
+    <div>
+      <h2>Install on Windows</h2>
+      <ol>
+        <li><a href="https://github.com/liaqateagle/OpenNiche/releases/download/v0.1.0/OpenNiche_0.1.0_x64-setup.exe">Download the installer</a> (5 MB).</li>
+        <li>Open it and follow the steps.</li>
+        <li>The app helps you connect YouTube and an AI.</li>
+      </ol>
+      <p>
+        Windows may warn you, because the installer is not signed yet.
+        <a href="problems.html#windows-warns-about-the-installer">What to do then</a>.
+      </p>
+    </div>
+    <div>
+      <h2>Build it on macOS or Linux</h2>
+      <p style="margin-top: 1rem">
+        First install <a href="https://git-scm.com/downloads">Git</a>,
+        <a href="https://nodejs.org">Node.js</a> 22 or newer, <a href="https://rustup.rs">Rust</a>
+        and the
+        <a href="https://v2.tauri.app/start/prerequisites/">Tauri system requirements</a>. Then run:
+      </p>
+      <pre tabindex="0"><code>git clone https://github.com/liaqateagle/OpenNiche.git
+cd OpenNiche
+npm install
+npm run tauri build</code></pre>
+      <p>The installer is then in <code>src-tauri/target/release/bundle</code>.</p>
+    </div>
+  </div>
+</section>
+
+<section id="more-tools">
+  <div class="wrap">
+    <h2>Then turn your plan into a video</h2>
+    <p class="lead">
+      These other apps are from the maker of OpenNiche. They are separate, and their full versions
+      cost money. You can try each one for free, and OpenNiche works without them.
+    </p>
+    <div class="scroll" style="margin-top: 1.5rem">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">For</th>
+            <th scope="col">App</th>
+            <th scope="col">What it does</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>The voice</td>
+            <td><a href="https://musatts.com/offer">Musa TTS</a></td>
+            <td>Turns your script into a natural voice on your own computer</td>
+          </tr>
+          <tr>
+            <td>The video</td>
+            <td><a href="https://vidoptimus.com/offer">Vid Optimus</a></td>
+            <td>Turns your script into a finished video with pictures, voice and captions</td>
+          </tr>
+          <tr>
+            <td>Shorts</td>
+            <td><a href="https://clipsonic.app/offer">ClipSonic</a></td>
+            <td>Finds the best moments in a long video and makes Shorts with captions</td>
+          </tr>
+          <tr>
+            <td>Text and subtitles</td>
+            <td><a href="https://scribeforge.app/offer">ScribeForge</a></td>
+            <td>Turns speech into text and subtitles in more than 100 languages</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="steps" id="questions">
+  <div class="wrap">
+    <div class="faq">
+      <h2>Common questions</h2>
+      <details><summary>Is OpenNiche really free?</summary><p>Yes. The app is free and open source. YouTube gives you 100 free searches a day. Some AI companies, such as Groq and Gemini, are free up to a limit. Others cost money, and you pay them directly.</p>
+</details>
+<details><summary>How do I find a good YouTube niche?</summary><p>Start with a subject you know or like, and make it smaller. &quot;Cooking&quot; is too wide. &quot;Cheap dinners for students&quot; is a niche. Then look at real videos: if small channels get many views, people want more of it. OpenNiche collects these videos for you. It cannot promise success, because that depends on your videos.</p>
+</details>
+<details><summary>Can I use it for a faceless YouTube channel?</summary><p>Yes. Open <strong>More about me</strong> and choose <strong>Without showing my face</strong>. The niches and ideas then take this into account.</p>
+</details>
+<details><summary>Do I need to know how to code?</summary><p>Not on Windows: download the installer and follow the steps. On macOS and Linux you type a few commands to build the app.</p>
+</details>
+<details><summary>Why do I need my own YouTube key?</summary><p>The key lets the app search YouTube in your name, with your own free daily limit. It takes about 5 minutes to get one. <a href="youtube-key.html">Follow the steps.</a></p>
+</details>
+<details><summary>Does it work in other languages?</summary><p>You can search for videos in other languages, and the AI writes video titles and scripts in the language of your channel. The menus and explanations are in English for now.</p>
+</details>
+<details><summary>Does it download or upload videos?</summary><p>No. It only reads information about videos through YouTube&#39;s official API. You film and upload your videos yourself.</p>
+</details>
+<details><summary>Something does not work. What now?</summary><p>Read <a href="problems.html">When something goes wrong</a>, or <a href="https://github.com/liaqateagle/OpenNiche/issues">open an issue</a>.</p>
+</details>
+    </div>
+  </div>
+</section>
+
+</main>
+<footer><div class="wrap">
+<nav aria-label="More pages">
+<a href="how-to-use.html">Full guide</a>
+<a href="first-research.html">Quick start</a>
+<a href="youtube-key.html">YouTube key</a>
+<a href="ai-providers.html">Choose an AI</a>
+<a href="problems.html">Problems</a>
+<a href="privacy.html">Privacy</a>
+<a href="https://github.com/liaqateagle/OpenNiche/releases">All versions</a>
+<a href="https://github.com/liaqateagle/OpenNiche/issues">Report a problem</a>
+<a href="https://github.com/liaqateagle/OpenNiche/blob/main/TERMS.md">Terms</a>
+</nav>
+<p>OpenNiche is free software under the GPL-3.0 license. It is an independent project. It is not made, approved or sponsored by YouTube or Google.</p>
+</div></footer>
+</body>
+</html>

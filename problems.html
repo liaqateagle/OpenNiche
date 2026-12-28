@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>When something goes wrong in OpenNiche</title>
+<meta name="description" content="What messages about keys, limits, the AI and the Windows installer mean, and what to do." />
+<meta name="google-site-verification" content="bYhWcV_1CxJjEK05kvDzS5bNq8mzMl6MxPdq6jWx76k" />
+<link rel="canonical" href="https://liaqateagle.github.io/OpenNiche/problems.html" />
+<link rel="icon" href="icon.svg" type="image/svg+xml" />
+<link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="style.css" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="OpenNiche" />
+<meta property="og:title" content="When something goes wrong in OpenNiche" />
+<meta property="og:description" content="What messages about keys, limits, the AI and the Windows installer mean, and what to do." />
+<meta property="og:url" content="https://liaqateagle.github.io/OpenNiche/problems.html" />
+<meta property="og:image" content="https://liaqateagle.github.io/OpenNiche/images/home.png" />
+<meta name="twitter:card" content="summary_large_image" />
+
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top"><div class="wrap">
+<a class="brand" href="index.html"><img src="icon.svg" alt="" width="32" height="32" />OpenNiche</a>
+<nav aria-label="Main menu">
+<a href="how-to-use.html">Guide</a>
+<a href="youtube-key.html">YouTube key</a>
+<a href="ai-providers.html">Choose an AI</a>
+<a href="problems.html" aria-current="page">Problems</a>
+<a href="https://github.com/liaqateagle/OpenNiche">GitHub</a>
+</nav>
+</div></header>
+<main id="content">
+<div class="wrap guide">
+<aside><nav aria-label="Guides"><a href="how-to-use.html">Full guide</a>
+<a href="first-research.html">Quick start</a>
+<a href="youtube-key.html">YouTube key</a>
+<a href="ai-providers.html">Choose an AI</a>
+<a href="problems.html" aria-current="page">Problems</a>
+<a href="privacy.html">Privacy</a></nav></aside>
+<article><h1 id="when-something-goes-wrong">When something goes wrong</h1>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>What you see</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>YouTube does not accept this key</td>
+<td>Copy the whole key again. A new key can take a few minutes to work</td>
+</tr>
+<tr>
+<td>YouTube Data API v3 is not turned on</td>
+<td>Open the API&#39;s page, check the project at the top, press <strong>Enable</strong> and wait a few minutes</td>
+</tr>
+<tr>
+<td>The key is limited to other services</td>
+<td>Under <strong>API restrictions</strong>, choose YouTube Data API v3</td>
+</tr>
+<tr>
+<td>The key works only from certain places</td>
+<td>Set <strong>Application restrictions</strong> to None</td>
+</tr>
+<tr>
+<td>Today&#39;s amount is used up</td>
+<td>Wait until midnight Pacific time. Saved work and repeated searches still work</td>
+</tr>
+<tr>
+<td>You reached your own limit</td>
+<td>Raise it in <strong>Settings → YouTube</strong></td>
+</tr>
+<tr>
+<td>You reached your limit with the AI provider</td>
+<td>Wait as long as the message says, or choose another provider</td>
+</tr>
+<tr>
+<td>Too much text for the model</td>
+<td>Choose a model that can read more, or use fewer videos</td>
+</tr>
+<tr>
+<td>The answer has the wrong form</td>
+<td>Try again, or choose a larger model</td>
+</tr>
+<tr>
+<td>Nothing answered at this address</td>
+<td>Start Ollama or your AI program, and check the address</td>
+</tr>
+<tr>
+<td>Details are not on this computer</td>
+<td>YouTube data is deleted after 30 days. Press <strong>Load details again</strong></td>
+</tr>
+<tr>
+<td>The key could not be kept in the password store</td>
+<td>On Linux, install and unlock a keyring such as GNOME Keyring or KWallet. Or use the key only until you close the app</td>
+</tr>
+</tbody></table></div>
+<h2 id="windows-warns-about-the-installer">Windows warns about the installer</h2>
+<p>The installer is not signed yet, so Windows does not know who made it.</p>
+<ol>
+<li>Check that you downloaded the file from <a href="https://github.com/liaqateagle/OpenNiche/releases">this project&#39;s release page</a>.</li>
+<li>To be sure that the file is complete and unchanged, run <code>Get-FileHash</code> with the name of the file in PowerShell. Compare the result with <code>SHA256SUMS.txt</code> on the release page.</li>
+<li>In the blue Windows message, press <strong>More info</strong>, then <strong>Run anyway</strong>.</li>
+</ol>
+<p>If you prefer, <a href="index.html#install">build the app from source</a>.</p>
+<h2 id="report-a-problem">Report a problem</h2>
+<p>Open an issue and describe the steps. Remove keys and private information from texts and screenshots first.</p>
+</article>
+</div>
+</main>
+<footer><div class="wrap">
+<nav aria-label="More pages">
+<a href="how-to-use.html">Full guide</a>
+<a href="first-research.html">Quick start</a>
+<a href="youtube-key.html">YouTube key</a>
+<a href="ai-providers.html">Choose an AI</a>
+<a href="problems.html" aria-current="page">Problems</a>
+<a href="privacy.html">Privacy</a>
+<a href="https://github.com/liaqateagle/OpenNiche/releases">All versions</a>
+<a href="https://github.com/liaqateagle/OpenNiche/issues">Report a problem</a>
+<a href="https://github.com/liaqateagle/OpenNiche/blob/main/TERMS.md">Terms</a>
+</nav>
+<p>OpenNiche is free software under the GPL-3.0 license. It is an independent project. It is not made, approved or sponsored by YouTube or Google.</p>
+</div></footer>
+</body>
+</html>
