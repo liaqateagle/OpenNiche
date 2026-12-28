@@ -483,7 +483,7 @@ Limits when this plan was written: **100 `search.list` calls a day**, plus **10,
 | Outlier check for 50 channels | 0 | about 100 |
 | Last 50 uploads of one channel | 0 | 2–3 |
 
-So searches run out first: about 20 Normal runs a day. These are estimates until the live test below has run.
+So searches run out first: about 20 Normal runs a day. The search and uploads costs are confirmed with a real key (28 December 2026). The outlier check is still an estimate.
 
 #### 3.3 Search pipeline
 - [x] Search → remove duplicate IDs → load video details → load channels → save
@@ -501,7 +501,7 @@ So searches run out first: about 20 Normal runs a day. These are estimates until
 - [x] Run cleanup at start, before anything is displayed, and daily while open
 - [x] Keep user notes, and be able to load deleted details again (the "Refresh to see details" text comes with the library in Phase 5)
 - [x] Leave YouTube data out of backup files
-- [ ] The owner has run `npm run test:live` with a real key, and the costs above are confirmed
+- [x] The owner has run `npm run test:live` with a real key: 100 videos from 78 channels and 50 uploads used 2 searches and 7 units, as calculated
 
 **Done when:** tests with fake responses cover success, quota finished, missing fields, cancel and 30-day cleanup.
 
