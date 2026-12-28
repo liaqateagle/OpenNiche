@@ -463,15 +463,15 @@ Other options are added together with the feature that uses them, so no switch d
 **Study:** `backend/infrastructure/youtube/client.py`, `application/collecting.py`, `application/freshness.py`
 
 #### 3.1 Client
-- [ ] Allowed list: `search.list`, `videos.list`, `channels.list`, `playlistItems.list`, `videoCategories.list`, `commentThreads.list`
-- [ ] Batches of 50 IDs, timeout, cancel
-- [ ] Retry only temporary errors, never quota errors. Each retry costs quota and is counted
-- [ ] Check responses with Zod; handle hidden subscribers, missing likes, live and deleted videos
+- [x] Allowed list: `search.list`, `videos.list`, `channels.list`, `playlistItems.list`, `videoCategories.list`. `commentThreads.list` is added in Phase 7, when it is needed
+- [x] Batches of 50 IDs, timeout, cancel
+- [x] Retry only temporary errors, never quota errors. Each retry costs quota and is counted
+- [x] Read responses in Rust and check what reaches the UI with Zod; handle hidden subscribers, missing likes, live and deleted videos
 
 #### 3.2 Quota meter
 Limits when this plan was written: **100 `search.list` calls a day**, plus **10,000 units** for most other methods. The calls we use cost 1 unit each. Check the [quota page](https://developers.google.com/youtube/v3/determine_quota_cost) before coding.
 - [x] Count every attempt, and reset at midnight Pacific time
-- [ ] Show the cost before running
+- [x] Give the cost before running (the search screen in Phase 5 shows it)
 - [x] Say that the count covers this app only, since the same key may be used elsewhere
 
 | Action | Searches (of 100) | Units (of 10,000) |
@@ -483,23 +483,25 @@ Limits when this plan was written: **100 `search.list` calls a day**, plus **10,
 | Outlier check for 50 channels | 0 | about 100 |
 | Last 50 uploads of one channel | 0 | 2–3 |
 
-So searches run out first: about 20 Normal runs a day. These are estimates to confirm against real responses in this phase.
+So searches run out first: about 20 Normal runs a day. These are estimates until the live test below has run.
 
 #### 3.3 Search pipeline
-- [ ] Search → remove duplicate IDs → load video details → load channels → save
-- [ ] Up to 50 results per page; show pages as "uses 1 more search"
-- [ ] Reuse the same search for 24 hours unless the user presses Refresh
+- [x] Search → remove duplicate IDs → load video details → load channels → save
+- [x] Up to 50 results per page; pages 1–5 (the Phase 5 screen says "uses 1 more search")
+- [x] Reuse the same search for 24 hours unless the user presses Refresh
 
 #### 3.4 Channel uploads
-- [ ] Accept a channel ID, @handle or URL
-- [ ] Read the uploads playlist, not search
-- [ ] Choose 50, 100 or 200 videos
+- [x] Accept a channel ID, @handle or URL
+- [x] Read the uploads playlist, not search
+- [x] Choose 50, 100 or 200 videos
 
 #### 3.5 Freshness and cleanup
-- [ ] Refresh saved and evidence videos before day 30
-- [ ] Delete YouTube data older than 30 days that was not refreshed
-- [ ] Run cleanup at start, before anything is displayed, and daily while open
-- [ ] Keep user notes, and show "Refresh to see details" when the data is gone
+- [x] Refresh saved and evidence videos before day 30
+- [x] Delete YouTube data older than 30 days that was not refreshed
+- [x] Run cleanup at start, before anything is displayed, and daily while open
+- [x] Keep user notes, and be able to load deleted details again (the "Refresh to see details" text comes with the library in Phase 5)
+- [x] Leave YouTube data out of backup files
+- [ ] The owner has run `npm run test:live` with a real key, and the costs above are confirmed
 
 **Done when:** tests with fake responses cover success, quota finished, missing fields, cancel and 30-day cleanup.
 
