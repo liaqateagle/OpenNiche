@@ -1,0 +1,11 @@
+node_modules/
+dist/
+target/
+reference/
+.env
+.env.*
+!.env.example
+*.log
+*.sqlite*
+*.db
+.DS_Store

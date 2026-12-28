@@ -1,0 +1,872 @@
+# OpenNiche: Build Plan
+
+> "OpenNiche" is a working name. Check that it is free before launch, and keep "YouTube" out of the final name.
+
+A free, open source desktop app for YouTube **niche research** and **topic research**. Users bring their own YouTube API key and their own AI provider (Groq, DeepSeek, OpenAI, OpenRouter, Gemini, Ollama or any OpenAI-compatible service). Everything is stored on their own computer.
+
+**Plan date:** 28 December 2026
+
+## Contents
+
+1. [How to use this plan with Claude Code](#1-how-to-use-this-plan-with-claude-code)
+2. [Product rules](#2-product-rules)
+3. [Projects we study first](#3-projects-we-study-first)
+4. [YouTube policy rules](#4-youtube-policy-rules)
+5. [Tech stack and architecture](#5-tech-stack-and-architecture)
+6. [Database](#6-database)
+7. [Feature map](#7-feature-map)
+8. [Phases](#8-phases)
+9. [Releases](#9-releases)
+10. [Risks](#10-risks)
+11. [Decisions still open](#11-decisions-still-open)
+
+---
+
+## 1. How to use this plan with Claude Code
+
+1. Create an empty folder, run `git init`, and put this file in it as `plan.md`.
+2. Open Claude Code in that folder and paste the start prompt.
+3. Do **one subphase at a time**. Test it yourself, commit, then continue.
+4. Start a fresh session for each phase. The checkboxes here are the memory between sessions.
+
+**Start prompt**
+
+```text
+Read plan.md fully. Create a CLAUDE.md with the rules from sections 2, 4 and 5
+and the commands to run, test and build the app. Then do Phase 0, subphase 0.1
+only. Do not write app code yet. Stop when it is done and tell me what you found.
+```
+
+**Prompt for every later subphase**
+
+```text
+Read CLAUDE.md and plan.md. Do subphase X.Y only.
+First read the "Study" files listed for it in reference/ and tell me in a few
+lines what we keep, change and drop. Then build it with tests, run all checks,
+tick the boxes in plan.md, and stop. Do not start the next subphase.
+```
+
+**A subphase is done when**
+
+- its "Done when" line is true
+- type check, lint and tests pass
+- loading, empty and error states exist for any new screen
+- no key appears in logs, the database, error messages or git
+- the boxes are ticked and the work is committed
+
+---
+
+## 2. Product rules
+
+1. **Free forever.** No accounts, plans, ads, paywalls or tracking.
+2. **Open source.** Our code is GPL-3.0. Anyone who distributes a changed version must share its source.
+3. **Local first.** No server of ours. Data goes only to YouTube and the AI provider the user picked.
+4. **Keys are safe.** They live in the operating system's keychain, never in SQLite, logs or exports.
+5. **Simple first.** A person who has never used Docker or a terminal can install the app and get a result.
+6. **AI shows its evidence.** Every niche or topic links to the real videos it came from. Invented video IDs are rejected in code.
+7. **Honest output.** AI text is labelled as AI. Little data means "not enough data", not a guess.
+8. **Quota is visible.** Show the cost before a search runs, and what is left today.
+
+**Not in scope:** cloud hosting, multi-user accounts, payments, downloading videos, uploading to YouTube, scraping.
+
+---
+
+## 3. Projects we study first
+
+**This comes before any app code.** Every tool, option and filter in our app starts from studying how these projects do it. Then we make it simpler, or drop it with a written reason.
+
+| | Main reference | Second reference |
+|---|---|---|
+| Repo | https://github.com/pandich93/youtube-niche-finder | https://github.com/m1kava/lev-mcp |
+| Commit reviewed for this plan | `bde0dc5` | `10e2f0e` |
+| License | MIT, © 2026 Fozil Umarov | MIT, © 2026 m1kava |
+| Built with | Python, FastAPI, PostgreSQL, plain JS dashboard | Node.js, SQLite |
+| Size | 27 dashboard sections, 155 HTTP routes, 100 MCP tools, Chrome extension | About 900 lines, one web page, MCP server |
+| Best for | Feature ideas, options, formulas, wording of limits | A small, readable version of the same idea |
+
+These notes come from reading the code and docs. Neither app was run for this plan, so Phase 0 includes running both.
+
+### What the main reference does well
+
+- Funnel under empty results: shows *which filter* removed the videos
+- Uses the uploads playlist instead of search, because search is scarce
+- Every number says where it comes from and its sample size
+- Features work without AI where possible, and AI adds to them
+- Transcripts are pasted by the user, not downloaded automatically
+
+### Where we can be better
+
+| Reference today | Our app |
+|---|---|
+| Needs Docker and PostgreSQL | Normal installer, SQLite inside |
+| Dashboard labels are in Russian | English first, then Urdu and community translations |
+| AI is OpenRouter or Ollama, set in a config file | Groq, DeepSeek and others, chosen on a settings screen |
+| 27 sections in the menu | 7 menu items around two main flows |
+| Must collect data before most screens are useful | One guided search gives a first result |
+| Background worker always running | Works on demand, with optional refresh while open |
+
+### Using their code legally
+
+- MIT code can go inside our GPL-3.0 app **if we keep the original copyright and license text**.
+- List each borrowed or translated file in `THIRD_PARTY_NOTICES.md`.
+- Build our own look, name, icon and text. Do not copy their screenshots or branding.
+- Credit both projects in the README.
+
+---
+
+## 4. YouTube policy rules
+
+> This is a reading of the public policies, not legal advice. Read them yourself before launch:
+> [Developer Policies](https://developers.google.com/youtube/terms/developer-policies) ·
+> [Derived metrics policy](https://developers.google.com/youtube/terms/derived-metrics-policy) ·
+> [Policy guide](https://developers.google.com/youtube/terms/developer-policies-guide)
+
+**Do not assume the reference projects are compliant.** Several of their main features fall in the restricted group below.
+
+| Rule | What we do |
+|---|---|
+| No custom scores or new metrics from API data without approval (III.E.4.h, III.L) | Such features are marked **GATED** and stay switched off |
+| Approved, audited analytics apps can have custom metrics and store statistics for up to 36 months | Apply, then switch features on only as approved |
+| Public API data must be refreshed or deleted within 30 days (III.E.4) | Automatic refresh and cleanup, see 3.5 |
+| No scraping, and API data only through the API (III.E.6, III.I.14) | No `yt-dlp`, page scraping, unofficial APIs or RSS feeds |
+| No API keys in open source code (III.D.1.d) | Users add their own key |
+| No splitting quota over several projects | One key per user, never key rotation |
+| Data from different content owners has aggregation limits (III.E.2) | No cross-channel totals or averages in ungated features |
+| Link YouTube's terms and Google's privacy policy, and have our own (III.A) | Shown in onboarding and in About |
+| Make clear that YouTube is the source (III.F.2) | Attribution on every screen with YouTube data |
+
+### Two groups of features
+
+- **OPEN:** raw YouTube numbers, sorting, filters, saved items, and AI text ideas with linked evidence.
+- **GATED:** outlier multipliers, views per hour, niche scores, saturation, RPM or revenue estimates, growth rates, and long history.
+
+GATED code sits behind one build flag, `ANALYTICS_APPROVED=false`. It must not be a hidden user setting that skips approval.
+
+### Questions to send YouTube in Phase 0
+
+1. Is a desktop app where each user brings their own API project allowed? The policy guide warns against several Cloud projects for the same service, so **get a clear answer**.
+2. Who applies for the audit in that model: the project, or each user?
+3. Can an AI model read public titles from several channels and suggest niches, if it shows no scores?
+4. Are simple ratios such as views divided by subscribers treated as derived metrics?
+
+If question 1 or 3 gets a "no", stop and redesign before launch.
+
+---
+
+## 5. Tech stack and architecture
+
+| Part | Choice | Why |
+|---|---|---|
+| Desktop shell | Tauri 2 | Small installers, Windows, macOS and Linux |
+| UI | React, TypeScript (strict), Vite | Easy for contributors |
+| Styling | Tailwind CSS with our own tokens | Fast, consistent light and dark themes |
+| Server state and tables | TanStack Query and TanStack Table | Caching, sorting, long lists |
+| Validation | Zod | Checks API and AI responses |
+| Database | SQLite with FTS5 text search | No setup |
+| Keys | OS keychain through a Rust `keyring` crate | Not stored in plain text |
+| Network | Small Rust commands | The UI never receives a saved key |
+| Tests | Vitest, Rust tests, Playwright on the web UI with mocked commands | Runs without real keys |
+| Translation | i18next | English and Urdu, including right-to-left |
+
+### How it fits together
+
+```text
+React UI
+  └─ features (niches, topics, library, channels ...)
+       └─ core TypeScript: filters, prompts, validation, exports
+            └─ Tauri commands (Rust)
+                 ├─ secrets   save / delete / "is set" (never "read" to the UI)
+                 ├─ youtube   allowed endpoints only, adds key, counts quota
+                 ├─ ai        chat and model list, adds key, timeout, cancel
+                 └─ database  migrations and safe batch writes
+```
+
+### Folder layout
+
+```text
+src/
+  app/            routes, layout, providers
+  features/       onboarding, niches, topics, library, channels, planner, settings
+  core/           youtube, ai, quota, filters, policy, export (no React here)
+  components/     shared UI
+  locales/        en, ur
+prompts/          AI prompts as plain Markdown files
+src-tauri/src/    secrets.rs, youtube.rs, ai.rs, db.rs, main.rs
+tests/fixtures/   fake YouTube and AI responses
+docs/             study notes, user guide, decisions
+reference/        cloned projects (in .gitignore, never committed)
+```
+
+### Rules for the code
+
+- Business logic goes in `core/`, not in React components.
+- Multi-step database writes run in **one Rust transaction**. Do not send `BEGIN` and `COMMIT` as separate calls from the UI, because a connection pool may use different connections.
+- The YouTube key goes in the `X-Goog-Api-Key` header, never in a URL.
+- Titles, descriptions and comments are **untrusted text**. Never render them as HTML or treat them as instructions for the AI.
+- Tauri permissions list only what the app uses, with a strict content security policy.
+
+---
+
+## 6. Database
+
+User-made data and YouTube data stay in separate tables, so cleanup never deletes the user's work.
+
+| Table | Holds | Kind |
+|---|---|---|
+| `videos` | ID, channel, title, description, thumbnail URL, date, length, language, counts, `fetched_at` | YouTube, max 30 days |
+| `channels` | ID, handle, title, country, counts, uploads playlist, `fetched_at` | YouTube, max 30 days |
+| `searches` | Query, filters, date, pages used | User |
+| `search_results` | Search ID, video ID, position | YouTube, max 30 days |
+| `comments_cache` | Text and like count, no author | YouTube, max 30 days |
+| `projects` | A research project: name, goal, language, region | User |
+| `niches` | AI or manual niche: name, audience, reason, status, notes | User |
+| `topics` | Title idea, angle, hook, outline, status, niche ID | User |
+| `evidence` | Links a niche or topic to video IDs | User (IDs only) |
+| `saved_items` | Video or channel ID, folder, note | User (IDs only) |
+| `drafts` | Title, description, tags, script, planned date | User |
+| `transcripts` | Text pasted by the user | User |
+| `tags`, `item_tags` | The user's own labels | User |
+| `watchlist` | Channel IDs and refresh choice | User |
+| `ai_runs` | Provider, model, task, tokens, time, status, prompt version | Local log, no keys |
+| `quota_log` | Pacific date, searches and units used | Local log |
+| `settings` | Theme, language, defaults, chosen provider | User |
+
+Add `videos_fts` for text search. GATED history tables are created only when approved.
+
+AI answers can repeat video titles. Store evidence as IDs, and show the title from `videos` when it is fresh.
+
+---
+
+## 7. Feature map
+
+Every reference feature is listed, so nothing is missed. **Phase** is where we build it.
+
+### Main research
+
+| Reference feature | Our version | Group | Phase |
+|---|---|---|---|
+| Collect niche by search | Niche search with saved filters | OPEN | 5 |
+| Find a niche (search collected videos) | Library search with FTS5, optional AI embeddings | OPEN | 5, 11 |
+| Overview | Home: recent projects, quota, next step | OPEN | 5 |
+| Niches list and niche page | Projects and niche pages | OPEN | 6 |
+| Niche map (clusters) | AI groups videos into sub-niches | OPEN* | 6 |
+| Idea checker: free, covered, proven, flopped | "Similar videos found" list, no verdict | OPEN | 7 |
+| Content gaps from comments | Viewer questions finder | OPEN* | 7 |
+| Language gaps | Same topic searched in another language, side by side | OPEN* | 7 |
+| Viral videos on small channels | Filter by max subscribers and min views | OPEN | 5 |
+| Outlier multiplier and outlier channels | Outlier finder | GATED | 10 |
+| Where to enter (0–100 niche score) | Niche comparison with visible parts | GATED | 10 |
+| Saturation trend | Niche trend | GATED | 10 |
+| High future competition | Fast-growing channels | GATED | 10 |
+
+### Planning
+
+| Reference feature | Our version | Group | Phase |
+|---|---|---|---|
+| Brief from a video | One-click brief | OPEN* | 8 |
+| Title generator | Title ideas | OPEN | 8 |
+| Title score, hook score | Checklist with tips, no 0–100 score | OPEN | 8 |
+| Metadata review | Draft checklist | OPEN | 8 |
+| Transcripts by manual paste | Same, stays manual | OPEN | 8 |
+| Content calendar | Week and month calendar | OPEN | 8 |
+| "Why did it take off?" | AI view of title and topic, labelled as opinion | OPEN* | 8 |
+| Format repeatability, what outliers share | Pattern report | GATED | 10 |
+| Best time to publish | Publishing time report | GATED | 10 |
+| Draft outcomes | Draft linked to published video, raw views | OPEN | 8 |
+
+### Channels and trends
+
+| Reference feature | Our version | Group | Phase |
+|---|---|---|---|
+| Channel page | Channel details and recent uploads | OPEN | 9 |
+| Channel tracker | Watchlist with current numbers | OPEN | 9 |
+| Similar channels | Channels seen in the same searches | OPEN | 9 |
+| Alerts and topic watch | New upload and new topic match, while open | OPEN | 9 |
+| Title and thumbnail changes | "Changed since last check", within 30 days | OPEN* | 9 |
+| Saved (swipe file) | Library folders and notes | OPEN | 5 |
+| Custom tags | User labels | OPEN | 5 |
+| Categories, keywords, top tags | Tags and phrases per video; rankings gated | OPEN / GATED | 9, 10 |
+| Growth, views per hour, trajectories, milestones | Trend charts | GATED | 10 |
+| Revenue, RPM, net profit | Estimates as ranges with a disclaimer | GATED | 10 |
+| Template risk, policy signals | Warning signs | GATED | 10 |
+
+### Extras
+
+| Reference feature | Our version | Group | Phase |
+|---|---|---|---|
+| Sponsors in descriptions | Sponsor mentions per video | OPEN* | 11 |
+| Collaboration partners | Shortlist from the watchlist | OPEN* | 11 |
+| Thumbnail similarity and styles | Thumbnail board, optional AI vision notes | OPEN* | 11 |
+| Own channel analytics | Read-only Google sign-in | OPEN* | 11 |
+| MCP server, scenarios | Local MCP server | OPEN | 12 |
+| Chrome extension | "Send to OpenNiche" button | OPEN | 12 |
+| CSV and TSV export | CSV, Markdown and JSON | OPEN | 5–8 |
+| "How is this number made?" | Info button on every number | OPEN | 5 |
+
+`*` = confirm in the Phase 0 policy check first.
+
+### Dropped, with reasons
+
+| Reference feature | Why |
+|---|---|
+| Accounts, tariffs, admin, 2FA, audit log | One person on one computer |
+| Hosted service, Caddy, Postgres backups | No server |
+| Telegram, email and webhooks | Desktop notifications are enough at first |
+| RSS upload watcher | We read YouTube data only through the API |
+| Automatic transcripts (`yt-dlp` in the second project) | Against our no-scraping rule |
+
+---
+
+## 8. Phases
+
+### Phase 0: Study and decisions (no app code)
+
+**Goal:** know exactly what we are building and why.
+
+#### 0.1 Get the references
+- [ ] Clone both repos into `reference/` and add it to `.gitignore`
+- [ ] Record the commit hashes, compare with section 3, and note new features since
+- [ ] Read both licenses and create `THIRD_PARTY_NOTICES.md`
+
+#### 0.2 Run them
+- [ ] Run the main reference with Docker and your own key
+- [ ] Run the second one with `npm run web`
+- [ ] Take private screenshots of every screen for notes
+- [ ] Time how long it takes a new user to get a first useful result
+
+#### 0.3 Study every tool
+Write `docs/study/<feature>.md` for each row in section 7, with: purpose, inputs, every option and its default, output, quota cost, AI use, good parts, confusing parts, and **keep / change / drop**.
+
+Read in this order:
+- [ ] `frontend/README.md`: every screen and option
+- [ ] `backend/README.md`: tools, quota, formulas
+- [ ] `backend/infrastructure/youtube/client.py`: API calls and quota counting
+- [ ] `backend/application/collecting.py`, `search.py`, `discovery.py`
+- [ ] `backend/application/niche_clusters.py`, `content_gaps.py`, `briefs.py`
+- [ ] `backend/application/llm_gateway.py` and `backend/infrastructure/llm/`
+- [ ] `backend/infrastructure/postgres/schema.py`
+- [ ] `PRIVACY.md` and `SECURITY.md`
+- [ ] From the second repo: `src/youtube.js`, `src/research.js`, `src/store.js`
+
+#### 0.4 Policy check
+- [ ] Read the three policy pages in full
+- [ ] Send the four questions from section 4 and save the answers in `docs/policy.md`
+- [ ] Mark every feature OPEN, GATED or DROPPED
+
+#### 0.5 Final decisions
+- [ ] Choose the name and check GitHub, domains and app stores
+- [ ] Draw simple wireframes for the 7 menu items
+- [ ] Ask 3–5 creators what they do today for niche research
+
+**Done when:** every row in section 7 has a study note and a decision.
+
+---
+
+### Phase 1: Foundation
+
+**Goal:** an empty app that opens on all three systems.
+
+#### 1.1 Project setup
+- [ ] Tauri 2, React, TypeScript strict and Vite
+- [ ] ESLint, Prettier, `cargo fmt`, `clippy`, Vitest
+- [ ] Add GPL-3.0 `LICENSE`, `README.md`, `.gitignore`, `.editorconfig`
+
+#### 1.2 App shell
+- [ ] Sidebar: **Home, Niches, Topics, Library, Channels, Planner, Settings**
+- [ ] Light, dark and system themes; keyboard navigation; window size remembered
+- [ ] Shared parts: button, input, table, card, dialog, toast, empty state, error state
+
+#### 1.3 Database
+- [ ] SQLite in the app data folder, numbered migrations, foreign keys on, WAL mode
+- [ ] Tables from section 6 without GATED ones
+- [ ] Backup before each migration
+- [ ] Tests for a new install and an upgrade
+
+#### 1.4 Automation
+- [ ] GitHub Actions: lint, types and tests on each pull request
+- [ ] Test builds for Windows, macOS and Linux
+
+**Done when:** a test build opens on each system and saves its theme after restart.
+
+---
+
+### Phase 2: Keys, settings and onboarding
+
+**Goal:** a non-technical user is ready within a few minutes.
+
+**Study:** `.env.example`, `docs/self-hosting.md`, second repo's `src/set-key.js`
+
+#### 2.1 Key storage
+- [ ] Rust commands: save, delete, check if set
+- [ ] No command that returns a saved key to the UI
+- [ ] Clear message when Linux has no keychain service; offer keys for this session only
+
+#### 2.2 Onboarding
+- [ ] Welcome, in one sentence
+- [ ] Terms and privacy: YouTube Terms, Google Privacy Policy, our policy
+- [ ] YouTube key: steps with pictures, "Open Google Cloud" button, paste, **Test key**
+- [ ] AI provider: choose, paste, load models, **Test**
+- [ ] "Skip AI for now" still allows search and library
+- [ ] Advise restricting the key to YouTube Data API v3
+
+#### 2.3 Settings
+| Tab | Options |
+|---|---|
+| YouTube | Test, replace or delete key; quota today; daily safety limit |
+| AI | Provider, base URL, key, model, temperature, answer length, timeout |
+| Research defaults | Region, language, period, video type, results per search |
+| Data | Location, size, clear YouTube cache, backup, restore, delete everything |
+| App | Theme, language, notifications, update check |
+| About | Version, licenses, credits, policies, GitHub link |
+
+#### 2.4 Clear errors
+- [ ] Separate messages for wrong key, API not enabled, quota finished, key restriction and no internet
+- [ ] Each message says what to do next
+
+**Done when:** a tester sets up both keys without help, and a search of logs, database and exports finds no key.
+
+---
+
+### Phase 3: YouTube engine
+
+**Goal:** one safe, tested place for all YouTube requests.
+
+**Study:** `backend/infrastructure/youtube/client.py`, `application/collecting.py`, `application/freshness.py`
+
+#### 3.1 Client
+- [ ] Allowed list: `search.list`, `videos.list`, `channels.list`, `playlistItems.list`, `videoCategories.list`, `commentThreads.list`
+- [ ] Batches of 50 IDs, timeout, cancel
+- [ ] Retry only temporary errors, never quota errors
+- [ ] Check responses with Zod; handle hidden subscribers, missing likes, live and deleted videos
+
+#### 3.2 Quota meter
+Limits when this plan was written: **100 `search.list` calls a day**, plus **10,000 units** for most other methods. The calls we use cost 1 unit each. Check the [quota page](https://developers.google.com/youtube/v3/determine_quota_cost) before coding.
+- [ ] Count every attempt, and reset at midnight Pacific time
+- [ ] Show the cost before running
+- [ ] Say that the count covers this app only, since the same key may be used elsewhere
+
+#### 3.3 Search pipeline
+- [ ] Search → remove duplicate IDs → load video details → load channels → save
+- [ ] Up to 50 results per page; show pages as "uses 1 more search"
+- [ ] Reuse the same search for 24 hours unless the user presses Refresh
+
+#### 3.4 Channel uploads
+- [ ] Accept a channel ID, @handle or URL
+- [ ] Read the uploads playlist, not search
+- [ ] Choose 50, 100 or 200 videos
+
+#### 3.5 Freshness and cleanup
+- [ ] Refresh saved and evidence videos before day 30
+- [ ] Delete YouTube data older than 30 days that was not refreshed
+- [ ] Run cleanup at start, before anything is displayed, and daily while open
+- [ ] Keep user notes, and show "Refresh to see details" when the data is gone
+
+**Done when:** tests with fake responses cover success, quota finished, missing fields, cancel and 30-day cleanup.
+
+---
+
+### Phase 4: AI engine
+
+**Goal:** any supported AI gives checked, structured answers.
+
+**Study:** `application/llm_gateway.py`, `infrastructure/llm/base.py`, `openrouter.py`, `ollama.py`
+
+#### 4.1 Providers
+| Provider | Default base URL |
+|---|---|
+| Groq | `https://api.groq.com/openai/v1` |
+| DeepSeek | `https://api.deepseek.com` |
+| OpenAI | `https://api.openai.com/v1` |
+| OpenRouter | `https://openrouter.ai/api/v1` |
+| Gemini | `https://generativelanguage.googleapis.com/v1beta/openai` |
+| Ollama | `http://localhost:11434/v1` |
+| Custom | Entered by the user |
+
+- [ ] Check each URL in the provider's docs before coding
+- [ ] One shared connector for OpenAI-style chat, with small per-provider differences
+- [ ] Load model names from the provider; do not hard-code them. Allow manual entry.
+- [ ] Keep a separate key per provider, and never send one provider's key to another
+- [ ] Require HTTPS except for localhost
+
+#### 4.2 Structured answers
+- [ ] Ask for JSON, check it with Zod, retry once with the error, then show a clear failure
+- [ ] Fall back when a model does not support JSON mode
+- [ ] Remove evidence IDs that were not in the input
+- [ ] Remove any score, view count or revenue figure the AI invents
+
+#### 4.3 Prompts
+- [ ] Plain Markdown files in `prompts/` with a version number
+- [ ] Tasks: `expand_searches`, `find_niches`, `find_topics`, `viewer_questions`, `brief`, `titles`, `draft_review`
+- [ ] YouTube text goes in a marked data block, with an instruction to ignore commands inside it
+- [ ] Answer language can differ from video language
+
+#### 4.4 Limits and privacy
+- [ ] Show what will be sent before the first AI run
+- [ ] Send only needed fields: ID, title, channel, date, short description
+- [ ] Split long input to fit the model; show tokens used when reported
+- [ ] Cancel button, rate-limit message with wait time
+
+#### 4.5 Quality check
+- [ ] 10 saved research examples with fake data
+- [ ] Compare Groq, DeepSeek and one Ollama model for valid JSON, real evidence and useful answers
+
+**Done when:** the same task works on Groq, DeepSeek and Ollama, and bad JSON never crashes the app.
+
+---
+
+### Phase 5: Search and library
+
+**Goal:** useful even with no AI.
+
+**Study:** Find a niche, Viral videos, Saved and Data screens; `application/search.py`, `application/library.py`
+
+#### 5.1 Search screen
+| Option | Values |
+|---|---|
+| Keyword | Free text |
+| Published | 24 hours, 7, 30, 90 days, 1 year, custom |
+| Order | Relevance, date, views |
+| Region and language | List |
+| Length | Any, under 4 min, 4–20 min, over 20 min |
+| Views | Min, max |
+| Subscribers | Min, max, include hidden |
+| Channel created | Any or after a date |
+| Exclude | Words, channels, live streams |
+| Pages | 1–5, with quota cost |
+
+- [ ] Say which filters go to YouTube and which run on loaded results
+- [ ] Do not label videos "Shorts" by length alone, since the API has no direct field for it
+
+#### 5.2 Results
+- [ ] Table and card views; sort by raw views, date, length or subscribers
+- [ ] Filter funnel: "50 found → 31 after views → 12 after subscribers"
+- [ ] Actions: open on YouTube, open channel, save, tag, use as evidence, select many
+- [ ] Info button explaining the source and age of each number
+
+#### 5.3 Library
+- [ ] Folders, notes, tags, text search and bulk actions
+- [ ] Saved searches that can run again
+
+#### 5.4 Home and export
+- [ ] Home: recent projects, saved items, quota left, suggested next step
+- [ ] CSV export safe for Excel (cells starting with `=`, `+`, `-` or `@` are escaped)
+- [ ] Exports include the date and YouTube as the source
+
+**Done when:** a user can search, filter, save, restart and find the item again.
+
+---
+
+### Phase 6: Niche research (main feature 1)
+
+**Goal:** turn a broad interest into a shortlist of specific niches.
+
+**Study:** Niches, Niche, Niche map and Where to enter; `application/niche_clusters.py`, `domain/niche_clusters.py`
+
+**Flow:** interest → suggested searches → user edits → collect → AI groups → review → shortlist
+
+#### 6.1 Research form
+- [ ] Interest, such as "history for beginners"
+- [ ] Audience, content language and region
+- [ ] Style: faceless, on camera, either
+- [ ] Budget, skills and time per week
+- [ ] Topics to avoid
+- [ ] Depth: Quick (3 searches), Normal (5), Deep (10)
+
+#### 6.2 Suggested searches
+- [ ] AI suggests different angles, not rewordings
+- [ ] User can edit, delete or add before any quota is used
+- [ ] Without AI, the user types searches by hand
+
+#### 6.3 Collect
+- [ ] Progress for each search, with cancel
+- [ ] If one search fails, keep the others
+- [ ] Under 20 usable videos: say "not enough data" and suggest wider searches
+
+#### 6.4 Find sub-niches
+Each niche has:
+- [ ] Clear name and one-line description
+- [ ] Who watches and what they want
+- [ ] Why it might suit this user
+- [ ] Common formats
+- [ ] 3–8 evidence videos
+- [ ] Risks, such as copyright, sensitive topics or heavy editing
+- [ ] 5 follow-up searches
+- [ ] What the AI is unsure about
+
+#### 6.5 Review
+- [ ] Shortlist, reject, rename, merge, split, add notes
+- [ ] Compare 2–3 niches side by side using text and raw evidence, with no score
+- [ ] Personal checklist: interest, skill, cost, 20 possible videos
+- [ ] "Go deeper" runs the same flow inside one niche
+
+#### 6.6 Niche page
+- [ ] Description, evidence, channels seen, topics, notes and history of runs
+- [ ] Export as Markdown or JSON
+
+**Done when:** a test interest gives distinct niches with real evidence links, on both Groq and DeepSeek.
+
+---
+
+### Phase 7: Topic research (main feature 2)
+
+**Goal:** turn a niche into videos worth making.
+
+**Study:** Idea checker, Other language and Content gaps; `application/content_gaps.py`, `application/language_gaps.py`, `domain/idea_verdicts.py`
+
+#### 7.1 Topic finder
+- [ ] Start from a niche, keyword, channel or selected videos
+- [ ] Options: number of ideas (10, 20, 30), format, viewer level, evergreen or current, language
+
+Each topic has:
+- [ ] Working title and angle
+- [ ] Viewer question it answers
+- [ ] Opening hook and short outline
+- [ ] Keywords to research
+- [ ] Evidence videos, and how this idea differs
+- [ ] Effort: low, medium, high
+
+#### 7.2 Viewer questions
+- [ ] User picks up to 10 videos; show the quota cost
+- [ ] Read top comments, remove author names, group real questions
+- [ ] Link each question to its video
+- [ ] Handle videos with comments off
+
+#### 7.3 Idea checker
+- [ ] Paste one idea per line, up to 50
+- [ ] Look for similar videos in the library; YouTube search is optional and shows its cost
+- [ ] Show the matches and let the user decide
+- [ ] Say "none in your library", never "nobody has made this"
+
+#### 7.4 Other language
+- [ ] Translate the topic with AI, search in the target language, show both lists side by side
+- [ ] User checks the translated search first
+
+#### 7.5 Topic board
+- [ ] Columns: Ideas, Researching, Ready, Filming, Published, Rejected
+- [ ] Drag and drop, with a keyboard alternative
+- [ ] Tags, notes, duplicate warning, CSV and Markdown export
+
+**Done when:** a user can go from an interest to 10 saved topics in one sitting. **This is release v0.1.**
+
+---
+
+### Phase 8: Video planner
+
+**Goal:** turn a topic into a plan.
+
+**Study:** Brief, Title check, Metadata review, Transcripts and Calendar; `application/briefs.py`, `domain/hook_scoring.py`, `domain/metadata.py`, `application/content_calendar.py`
+
+#### 8.1 Brief
+- [ ] Build from a topic or video: goal, viewer, promise, hook, outline, visuals, facts to check, references
+- [ ] Every part can be edited, and AI can redo one part
+- [ ] Warn against copying the source video
+
+#### 8.2 Titles
+- [ ] 10 title ideas in different styles, with a character count
+- [ ] Warn when a title is almost the same as an evidence video
+
+#### 8.3 Draft checklist
+- [ ] Title, description, tags and first 30 seconds
+- [ ] Simple rules first, optional AI comments second
+- [ ] Results are "good" or "consider", not a score
+
+#### 8.4 Transcripts
+- [ ] User pastes text, with or without timestamps
+- [ ] Clean, search, summarize, find the hook and structure
+- [ ] Never download automatically
+
+#### 8.5 Calendar
+- [ ] Week, month and "no date" list, in local time
+- [ ] Desktop reminder while the app is open
+- [ ] Export `.ics`
+
+#### 8.6 After publishing
+- [ ] Link a draft to its video ID and show current public numbers
+- [ ] The user writes what worked
+
+**Done when:** a topic becomes a brief, gets a date, and exports to Markdown.
+
+---
+
+### Phase 9: Channels and watchlist
+
+**Goal:** follow competitors using current data.
+
+**Study:** Channel, Channel tracker, Alerts, Repackaging and Top tags; `application/channel_tracking.py`, `application/alerts.py`, `application/topic_watch.py`
+
+#### 9.1 Channel page
+- [ ] Profile, public numbers, recent uploads, filters, tags used on each video
+- [ ] AI summary of topics and formats, with evidence
+- [ ] Notes and "Find topics from this channel"
+
+#### 9.2 Watchlist
+- [ ] Add by handle or link; group; refresh manually or while the app is open
+- [ ] Compare 2–5 channels by raw public numbers
+- [ ] "Also seen in your searches" list
+
+#### 9.3 Alerts
+- [ ] New upload from a watched channel
+- [ ] New match for a watched topic (off by default, uses daily searches)
+- [ ] Title or thumbnail changed since last check, within the 30-day window
+- [ ] Alert list, read and unread, desktop notifications, quiet hours
+
+**Done when:** refreshing 50 channels stays inside the shown quota cost, and one failure does not stop the rest.
+
+---
+
+### Phase 10: Analytics (GATED)
+
+> **Do not start before written approval from YouTube covers these features.** If approval never comes, this phase stays closed and the app is still complete.
+
+**Study:** `domain/metrics.py`, `saturation.py`, `niche_ranking.py`, `outlier_traits.py`, `repeatability.py`, `score_catalog.py`, `monetization.py`, `profit.py`, `template_risk.py`
+
+#### 10.1 Base
+- [ ] Save the approval and its limits in `docs/policy.md`
+- [ ] Turn on only approved metrics; set history length to what was approved
+- [ ] Catalog for each number: formula, inputs, minimum sample, "our estimate, not YouTube data"
+
+#### 10.2 Outliers
+- [ ] Video views against the channel's usual views, same format, adjusted for age
+- [ ] Minimum sample, or "not enough data"
+- [ ] Outlier channels, small-channel breakouts, common patterns
+
+#### 10.3 Trends
+- [ ] Views per hour, growth, view curves, milestones
+- [ ] Rising phrases, tags and categories
+- [ ] Best publishing time
+
+#### 10.4 Niche comparison
+- [ ] Demand, supply, new channel success, trend
+- [ ] Show each part and its weight; the user can change the weights
+
+#### 10.5 Money estimates
+- [ ] RPM and revenue as low, middle and high, with a clear disclaimer
+- [ ] Cost profiles, profit range and break-even views
+
+#### 10.6 Warning signs
+- [ ] Repeated templates and possible policy concerns, with reasons and no accusation
+
+**Done when:** every number has a test, an explanation and an approval note.
+
+---
+
+### Phase 11: Advanced extras
+
+Each part is optional and can ship alone.
+
+#### 11.1 Meaning-based search
+- [ ] Optional embeddings from Ollama or a chosen provider, stored in SQLite
+- [ ] Delete an embedding when its YouTube source is deleted
+
+#### 11.2 Thumbnail board
+- [ ] Compare thumbnails in a grid, group by hand, add notes
+- [ ] Optional notes from a vision model
+
+#### 11.3 Sponsors and collaborations
+- [ ] Find sponsor mentions and promo codes in loaded descriptions
+- [ ] Collaboration shortlist from watched channels. No contact scraping.
+
+#### 11.4 Your own channel
+**Study:** `application/own_channels.py`, `infrastructure/youtube/oauth.py`, `analytics.py`
+- [ ] User's own Google OAuth client, read-only access, sign-in in the system browser with PKCE
+- [ ] Views, retention and traffic from YouTube Analytics
+- [ ] Revenue is a separate permission
+- [ ] Disconnect revokes access and deletes the data
+
+#### 11.5 Import and share
+- [ ] Share a project as a file with IDs, notes and AI ideas; the receiver loads YouTube data with their own key
+- [ ] Check imported files strictly: size, version, fields
+
+---
+
+### Phase 12: MCP and browser extension
+
+**Study:** `backend/interfaces/mcp/`, `extension/README.md`, second repo's `src/server.js`
+
+#### 12.1 MCP server
+- [ ] Off by default, local only
+- [ ] Tools: search library, run YouTube search, list niches, find topics, save topic, quota status
+- [ ] Tools that use quota say so; no tool can read keys
+
+#### 12.2 Extension
+- [ ] "Send to OpenNiche" for a video or channel page
+- [ ] Sends only the ID; the app loads details through the API
+- [ ] Pairing code, local connection only, minimum permissions
+- [ ] Does not change YouTube pages or collect browsing history
+
+---
+
+### Phase 13: Quality, release and community
+
+Do 13.1–13.4 in a small form before v0.1, then complete them before v1.0.
+
+#### 13.1 Quality
+- [ ] Unit, database, UI and full-flow tests using fake services
+- [ ] 10,000 saved videos stay smooth
+- [ ] Keyboard, screen reader, contrast and zoom checks
+- [ ] Urdu layout check, right to left
+
+#### 13.2 Security
+- [ ] Dependency and secret scanning
+- [ ] Review Tauri permissions, content policy and imports
+- [ ] `SECURITY.md` with a private way to report problems
+
+#### 13.3 Installers
+- [ ] Windows, macOS (Intel and Apple Silicon) and Linux through GitHub Actions
+- [ ] Signed updates using Tauri's updater; keep the private key in GitHub Secrets and back it up
+- [ ] Look into free Windows signing for open source projects; decide on Apple's paid program later
+- [ ] Until then, explain the system warnings honestly and publish checksums
+
+#### 13.4 Documents
+- [ ] `README.md` with a short demo and screenshots
+- [ ] Guides: YouTube key, Groq, DeepSeek, Ollama, first research, common errors
+- [ ] `PRIVACY.md`, `TERMS.md`, `THIRD_PARTY_NOTICES.md`, `CHANGELOG.md`
+
+#### 13.5 Community
+- [ ] `CONTRIBUTING.md`, code of conduct, issue and pull request templates
+- [ ] "Good first issue" labels, prompt and translation guides
+- [ ] Public roadmap and GitHub Discussions
+- [ ] Beta with 10–20 creators, then a public launch
+
+**Done when:** a new user installs, sets up and finishes one research project using only our documents.
+
+---
+
+## 9. Releases
+
+| Version | Includes | For |
+|---|---|---|
+| **v0.1** | Phases 0–7 and basic 13.1–13.4 | First public test: niches and topics |
+| **v0.2** | Phase 8 | Planning videos |
+| **v0.3** | Phase 9 | Following channels |
+| **v0.4** | Chosen parts of 11 and 12 | Advanced users |
+| **v1.0** | Full Phase 13 | Stable public release |
+| **Later** | Phase 10 | Only after YouTube approval |
+
+If time is short, protect this path: **keys → search → niches → topics → export**.
+
+---
+
+## 10. Risks
+
+| Risk | What we do |
+|---|---|
+| YouTube does not accept our API model | Ask in Phase 0, before building; redesign if needed |
+| Users cannot create a YouTube key | Picture guide, test button, clear errors |
+| 100 searches a day run out | Cost preview, cache, uploads playlist, edit searches first |
+| AI invents facts | Check evidence IDs, label AI text, no AI numbers |
+| Small models return bad JSON | Validation, one retry, tested model list |
+| Copying a competitor too closely | Own design, credits, license notices |
+| Scope grows too large | v0.1 is only niches and topics |
+| Security warnings scare users | Honest guide, checksums, signing when possible |
+| API or policy changes | Check official pages before every release |
+
+---
+
+## 11. Decisions still open
+
+- [ ] Final name and icon
+- [ ] YouTube's answers to the four questions
+- [ ] First languages: English only, or English and Urdu in v0.1
+- [ ] First system to polish; Windows is a sensible default
+- [ ] Who maintains releases and holds the update signing key
