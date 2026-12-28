@@ -450,7 +450,7 @@ Other options are added together with the feature that uses them, so no switch d
 - [x] Separate messages for wrong key, API not enabled, quota finished, key restriction and no internet
 - [x] Each message says what to do next
 
-- [ ] The owner has connected YouTube and one AI provider with real keys
+- [x] The owner has connected YouTube and one AI provider with real keys
 
 **Done when:** a tester sets up both keys without help, and a search of logs, database and exports finds no key.
 
@@ -553,7 +553,7 @@ So searches run out first: about 20 Normal runs a day. The search and uploads co
 
 #### 4.5 Quality check
 - [x] "Try your AI" in Settings: runs the real niche task on 16 made-up videos and shows niches, evidence, time and tokens
-- [ ] The owner has run it with Groq and one other provider
+- [x] The owner has run it with Groq and one other provider
 - [ ] 10 saved research examples to compare models (moved to Phase 6, when the full flow exists)
 
 **Done when:** the same task works on Groq, DeepSeek and Ollama, and bad JSON never crashes the app.
