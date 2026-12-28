@@ -1,4 +1,4 @@
-import { invoke, isTauri } from '@tauri-apps/api/core'
+import { Channel as IpcChannel, invoke, isTauri } from '@tauri-apps/api/core'
 import { z } from 'zod'
 
 /** The one error shape that every Rust command returns. */
@@ -117,6 +117,119 @@ export type LinkName =
   | 'google_privacy'
   | `keys_${Exclude<ProviderId, 'custom'>}`
 
+/** `null` means that YouTube does not show the number. It is not zero. */
+const count = z.number().nullable()
+const optionalText = z.string().nullable()
+
+const videoSchema = z.object({
+  id: z.string(),
+  channelId: z.string(),
+  title: z.string(),
+  description: z.string(),
+  tags: z.array(z.string()),
+  thumbnailUrl: optionalText,
+  publishedAt: optionalText,
+  durationSeconds: count,
+  language: optionalText,
+  liveStatus: z.enum(['live', 'upcoming', 'ended']).nullable(),
+  views: count,
+  likes: count,
+  comments: count,
+  fetchedAt: z.string(),
+})
+export type Video = z.infer<typeof videoSchema>
+
+const channelSchema = z.object({
+  id: z.string(),
+  handle: optionalText,
+  title: z.string(),
+  description: z.string(),
+  thumbnailUrl: optionalText,
+  country: optionalText,
+  createdAt: optionalText,
+  subscribers: count,
+  views: count,
+  videoCount: count,
+  fetchedAt: z.string(),
+})
+export type Channel = z.infer<typeof channelSchema>
+
+export interface SearchFilters {
+  order?: 'relevance' | 'date' | 'views'
+  /** Under 4 minutes, 4 to 20, or over 20. */
+  length?: 'any' | 'short' | 'medium' | 'long'
+  withinDays?: number
+  /** Dates such as 2026-01-31, used when `withinDays` is not set. */
+  after?: string
+  before?: string
+  region?: string
+  language?: string
+  /** 1 to 5. Each page uses one search. */
+  pages: number
+}
+
+export interface Search {
+  query: string
+  filters: SearchFilters
+  /** Search again, even when the same search ran in the last 24 hours. */
+  refresh: boolean
+}
+
+const estimateSchema = z.object({ searches: z.number(), units: z.number() })
+
+const detailsSchema = z.object({
+  videos: z.array(videoSchema),
+  channels: z.array(channelSchema),
+})
+
+const searchResultSchema = detailsSchema.extend({
+  searchId: z.number(),
+  searchedAt: z.string(),
+  reused: z.boolean(),
+  /** The error code that stopped later pages. */
+  incomplete: optionalText,
+})
+export type SearchResult = z.infer<typeof searchResultSchema>
+
+const uploadsSchema = z.object({ channel: channelSchema, videos: z.array(videoSchema) })
+
+const progressSchema = z.object({
+  step: z.enum(['searching', 'videos', 'channels']),
+  done: z.number(),
+  total: z.number(),
+})
+export type Progress = z.infer<typeof progressSchema>
+
+export interface JobOptions {
+  /** Stops the job. The promise then fails with the code `cancelled`. */
+  signal?: AbortSignal
+  onProgress?: (progress: Progress) => void
+}
+
+const nothing = z.null()
+
+/** Runs a long command that can be cancelled. */
+async function runJob<T>(
+  schema: z.ZodType<T>,
+  command: string,
+  args: Record<string, unknown>,
+  { signal, onProgress }: JobOptions = {},
+) {
+  if (signal?.aborted) throw new BackendError('cancelled', 'Stopped before it started', false)
+  const job = crypto.randomUUID()
+  const cancel = () => void call(nothing, 'job_cancel', { job }).catch(() => undefined)
+  const progress = new IpcChannel<unknown>((message) => {
+    const parsed = progressSchema.safeParse(message)
+    if (parsed.success) onProgress?.(parsed.data)
+  })
+  signal?.addEventListener('abort', cancel)
+  try {
+    return await call(schema, command, { ...args, job, progress })
+  } finally {
+    signal?.removeEventListener('abort', cancel)
+  }
+}
+
 export interface AiConnection {
   provider: ProviderId
   /** Leave out to use the saved key. */
@@ -124,8 +237,6 @@ export interface AiConnection {
   address?: string
   sessionOnly: boolean
 }
-
-const nothing = z.null()
 
 export const backend = {
   appInfo: () => call(appInfoSchema, 'app_info'),
@@ -137,6 +248,14 @@ export const backend = {
     call(nothing, 'youtube_connect', { key, sessionOnly }),
   testYoutube: () => call(nothing, 'youtube_test'),
   disconnectYoutube: () => call(nothing, 'youtube_disconnect'),
+  estimateSearch: (search: Search) => call(estimateSchema, 'search_estimate', { ...search }),
+  search: (search: Search, options?: JobOptions) =>
+    runJob(searchResultSchema, 'search_run', { ...search }, options),
+  channelUploads: (channel: string, count: 50 | 100 | 200, options?: JobOptions) =>
+    runJob(uploadsSchema, 'channel_uploads', { channel, count }, options),
+  /** Loads details again after the 30-day cleanup. */
+  loadVideos: (ids: string[], options?: Pick<JobOptions, 'signal'>) =>
+    runJob(detailsSchema, 'videos_load', { ids }, options),
   connectAi: (connection: AiConnection) => call(modelsSchema, 'ai_connect', { ...connection }),
   disconnectAi: (provider: ProviderId) => call(nothing, 'ai_disconnect', { provider }),
   backup: () => call(z.boolean(), 'data_backup'),

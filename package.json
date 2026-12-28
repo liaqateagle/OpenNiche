@@ -20,7 +20,8 @@
     "test": "node scripts/test.mjs run",
     "check:web": "npm run typecheck && npm run lint && npm run format:check && npm run test",
     "check:rust": "cargo fmt --manifest-path src-tauri/Cargo.toml --check && cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings && cargo test --manifest-path src-tauri/Cargo.toml",
-    "check": "npm run check:web && vite build && npm run check:rust"
+    "check": "npm run check:web && vite build && npm run check:rust",
+    "test:live": "cargo test --manifest-path src-tauri/Cargo.toml --lib live_youtube -- --ignored --nocapture"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.109.0",

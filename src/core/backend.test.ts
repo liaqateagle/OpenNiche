@@ -28,10 +28,46 @@ describe('backend', () => {
   })
 })
 
+describe('jobs', () => {
+  const search = { query: 'roads', filters: { pages: 1 }, refresh: false }
+  const empty = { searchId: 1, searchedAt: 'now', reused: false, incomplete: null }
+
+  it('run a search and check the answer', async () => {
+    const fake = startFakeBackend()
+    fake.handlers.search_run = () => ({ ...empty, videos: [], channels: [] })
+    await expect(backend.search(search)).resolves.toMatchObject({ searchId: 1 })
+    expect(fake.calls[0]?.args).toMatchObject({ query: 'roads', job: expect.any(String) })
+
+    fake.handlers.search_run = () => ({ ...empty, videos: [{ id: 'a', views: 'many' }] })
+    await expect(backend.search(search)).rejects.toMatchObject({ code: 'unknown' })
+  })
+
+  it('tell Rust to stop when cancelled', async () => {
+    const fake = startFakeBackend()
+    let stop: (reason: unknown) => void = () => undefined
+    fake.handlers.search_run = () => new Promise((_, reject) => (stop = reject))
+    fake.handlers.job_cancel = () => {
+      stop({ code: 'cancelled', message: '', retryable: false })
+      return null
+    }
+    const controller = new AbortController()
+    const running = backend.search(search, { signal: controller.signal })
+    controller.abort()
+    await expect(running).rejects.toMatchObject({ code: 'cancelled' })
+    const [run, cancel] = fake.calls
+    expect(cancel?.args.job).toBe(run?.args.job)
+
+    await expect(backend.search(search, { signal: controller.signal })).rejects.toMatchObject({
+      code: 'cancelled',
+    })
+    expect(fake.calls).toHaveLength(2)
+  })
+})
+
 it('explains every error code that Rust can send', () => {
   const folder = 'src-tauri/src'
   const codes = new Set<string>()
-  for (const file of readdirSync(folder)) {
+  for (const file of readdirSync(folder).filter((name) => name.endsWith('.rs'))) {
     const code = readFileSync(`${folder}/${file}`, 'utf8').split('#[cfg(test)]')[0] ?? ''
     const pattern = /(?:(?:AppError|Self)::new|retryable)\(\s*"([a-z_]+)"|code: "([a-z_]+)"/g
     for (const match of code.matchAll(pattern)) codes.add(match[1] ?? match[2] ?? '')
