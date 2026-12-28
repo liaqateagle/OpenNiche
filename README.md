@@ -1,67 +1,95 @@
+<div align="center">
+
+<img src="public/icon.svg" alt="" width="88" />
+
 # OpenNiche
 
-A free, open source desktop app for YouTube niche and topic research. You bring your own YouTube API key and AI provider. Your keys and saved research are stored on your computer. The app has no server: it contacts only YouTube and the AI provider you choose.
+**Find your YouTube niche, get video ideas, and plan your next video.**
 
-> **Status: before the first release.** All main parts are built and are being tested with real accounts. There are no installers to download yet, so you need to run it from source.
+Free and open source, for Windows, macOS and Linux.
 
-![The Home page shows the videos you are working on and what to do next](docs/images/home.png)
+[![CI](https://github.com/liaqateagle/OpenNiche/actions/workflows/ci.yml/badge.svg)](https://github.com/liaqateagle/OpenNiche/actions/workflows/ci.yml)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-0b6b5d)](LICENSE)
 
-## What it does
+[How to use it](docs/guides/how-to-use.md) · [Install](#install) · [All guides](docs/guides/README.md) · [Report a problem](https://github.com/liaqateagle/OpenNiche/issues)
 
-- Turn a broad interest into specific niches, each linked to real videos
-- Turn a niche into video topics with an angle, a hook and an outline
-- Find the questions that viewers ask in comments
-- Search, filter and save videos, even without AI
-- Plan videos with a brief, titles, a checklist and a calendar
-- Follow channels and get alerts for new uploads and changed titles
-- Work with Groq, Gemini, DeepSeek, OpenRouter, Claude, OpenAI, Ollama or any OpenAI-compatible service
-- Show what a search costs from your daily YouTube quota before it runs
+<img src="docs/images/home.png" alt="The Home page shows the videos you are working on and what to do next" width="820" />
 
-There are no accounts, plans, ads or tracking. Read [PRIVACY.md](PRIVACY.md) and [TERMS.md](TERMS.md).
+</div>
 
-Optional estimates, such as how a video compares with its channel, are off until you turn them on. YouTube has not approved them, and the app explains the risk first.
+> **Before the first release:** there are no installers yet. For now, you [start the app from its source code](#install).
 
 ## How it works
 
-| 1. Find your niche                                                                                                         | 2. Pick an idea                                                                                        |
-| -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| ![Three niches to choose from](docs/images/niche-choose.png)                                                               | ![New video ideas](docs/images/ideas-new.png)                                                          |
-| Type what you like, or paste the link of your channel. The app searches YouTube and shows small subjects with real videos. | Get 10 ideas for your niche. Press **Make this video** on the one you like, and save others for later. |
+### 1. Find your niche
 
-| 3. Make the video                                                                               | Look around on YouTube                                          |
-| ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| ![The plan of a video](docs/images/video-plan.png)                                              | ![Search results](docs/images/search-results.png)               |
-| Go through title, plan, script and check. The AI writes a first version, and you make it yours. | Search any subject, save good videos and follow other channels. |
+Type what you like, or paste the link of your channel. The app searches YouTube and shows you small subjects, each with the real videos behind it.
 
-The pictures show made-up data. **[Read the full guide with pictures of every page](docs/guides/how-to-use.md).**
+<img src="docs/images/niche-choose.png" alt="Three niches to choose from" width="720" />
 
-## Guides
+### 2. Pick an idea
 
-[How to use OpenNiche](docs/guides/how-to-use.md) · [Get a YouTube key](docs/guides/youtube-key.md) · [Choose an AI](docs/guides/ai-providers.md) · [From nothing to your first script](docs/guides/first-research.md) · [Problems](docs/guides/problems.md)
+Get 10 video ideas for your niche. Start one now and save the others for later.
 
-## Run it from source
+<img src="docs/images/ideas-new.png" alt="New video ideas" width="720" />
 
-You need [Node.js](https://nodejs.org) 22 or newer, [Rust](https://rustup.rs), and the [Tauri system requirements](https://v2.tauri.app/start/prerequisites/) for your computer.
+### 3. Make the video
 
-```sh
-git clone https://github.com/liaqateagle/OpenNiche.git
-cd OpenNiche
-npm install
-npm run app
-```
+Go through title, plan, script and a last check. The AI writes a first version, and you make it yours.
 
-The first start takes a few minutes because Rust compiles everything once. The app then helps you connect YouTube and an AI. To look at the screens with made-up data and without keys or Rust, run `npm run demo`.
+<img src="docs/images/video-plan.png" alt="The plan of a video" width="720" />
+
+The pictures show made-up data. [See every page in the full guide.](docs/guides/how-to-use.md)
+
+## What else it can do
+
+- **Search YouTube**, narrow the results and save good videos with notes
+- **Read comments** and find the questions viewers ask
+- **Follow channels** and hear about new videos and changed titles
+- **Plan** your videos in a calendar
+- **Work without AI**, if you prefer to do it by hand
+
+## What you need
+
+|                                                                                                                       | Cost                          |
+| --------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| A [YouTube key](docs/guides/youtube-key.md) from Google                                                               | Free, with 100 searches a day |
+| An [AI](docs/guides/ai-providers.md): Groq, Gemini, DeepSeek, OpenRouter, Claude, OpenAI, Ollama or a similar service | Some are free to start        |
+
+## Install
+
+1. Install [Git](https://git-scm.com/downloads), [Node.js](https://nodejs.org) 22 or newer, [Rust](https://rustup.rs) and the [Tauri system requirements](https://v2.tauri.app/start/prerequisites/).
+2. Run:
+
+   ```sh
+   git clone https://github.com/liaqateagle/OpenNiche.git
+   cd OpenNiche
+   npm install
+   npm run app
+   ```
+
+The first start takes several minutes. The app then helps you connect YouTube and an AI.
+
+Only want to look? Run `npm run demo` instead of `npm run app`. It opens in your browser with made-up data and needs no Rust and no keys.
+
+## Your privacy
+
+- Your research stays on your computer, and your keys are kept in its password store.
+- There is no OpenNiche server, no account, no ads and no tracking.
+- The app contacts only YouTube and the AI you choose.
+
+Read more in [Privacy](PRIVACY.md) and [Terms](TERMS.md).
+
+The app can also show its own estimates, such as which videos did better than usual. They are off until you turn them on, because YouTube has not approved them. [Read about the risk first.](docs/guides/how-to-use.md#estimates)
 
 ## Help build it
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [plan](plan.md). To report a security problem, read [SECURITY.md](SECURITY.md).
+Ideas, bug reports, translations and code are welcome. Start with [Contributing](CONTRIBUTING.md) and the [plan](plan.md). Please report security problems [privately](SECURITY.md).
 
-## Credits
+## Credits and license
 
-OpenNiche learned from two MIT-licensed projects: [youtube-niche-finder](https://github.com/pandich93/youtube-niche-finder) by Fozil Umarov and [lev-mcp](https://github.com/m1kava/lev-mcp) by m1kava.
+OpenNiche learned from two MIT-licensed projects: [youtube-niche-finder](https://github.com/pandich93/youtube-niche-finder) by Fozil Umarov and [lev-mcp](https://github.com/m1kava/lev-mcp) by m1kava. See [third-party notices](THIRD_PARTY_NOTICES.md).
+
+The license is [GPL-3.0](LICENSE): if you share a changed version, you must share its source code too.
 
 OpenNiche is an independent project. It is not made, approved or sponsored by YouTube or Google.
-
-## License
-
-[GPL-3.0](LICENSE). If you share a changed version, you must share its source code too.

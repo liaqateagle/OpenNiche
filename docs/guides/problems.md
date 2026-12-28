@@ -17,7 +17,7 @@
 
 ## Windows or macOS warns about the installer
 
-The installers are not signed yet, so your system does not know who made them. Check that you downloaded the file from this project's release page, and compare its checksum with `SHA256SUMS.txt` there. If you prefer, [build the app from source](../../README.md#run-it-from-source).
+The installers are not signed yet, so your system does not know who made them. Check that you downloaded the file from this project's release page, and compare its checksum with `SHA256SUMS.txt` there. If you prefer, [build the app from source](../../README.md#install).
 
 ## Report a problem
 

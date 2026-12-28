@@ -6,12 +6,13 @@ This project follows [Semantic Versioning](https://semver.org). Before 1.0, any 
 
 First version, not released yet.
 
-- Keys for YouTube and eight AI choices, kept in the system's password store
-- YouTube search with filters, a library with folders, notes and labels, and exports
-- Niche research from an interest to a shortlist with real videos
-- Topic finder, viewer questions, idea checker, language comparison and topic board
-- Planner with briefs, titles, a checklist, transcripts, a calendar and reminders
-- Channel pages, followed channels and searches, and alerts
-- Optional Analytics with clearly marked estimates
+- Find a niche from an interest or from your own channel, with the real videos behind it
+- Get video ideas from your niche, viewers' comments or another language, and check if an idea exists already
+- Make a video step by step: title, plan, script, check and a calendar with reminders
+- Search YouTube, narrow the results, and save videos with folders, notes and labels
+- Follow channels and searches, and hear about new videos and changed titles
+- Eight AI choices, and full use without AI
+- Keys kept in the computer's password store
+- Optional estimates, off by default and clearly marked
+- Backups, project files to share, a browser extension and an MCP server for AI assistants
 - A guide with pictures of every page
-- Shared project files, a browser extension and an MCP server for AI assistants

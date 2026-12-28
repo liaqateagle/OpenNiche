@@ -9,7 +9,7 @@ Thank you for helping. Bug reports, ideas, documentation, translations and code 
 
 ## Set up
 
-Follow "Run it from source" in the [README](README.md). Before you open a pull request, run:
+Follow [Install](README.md#install) in the README. Before you open a pull request, run:
 
 ```sh
 npm run check
