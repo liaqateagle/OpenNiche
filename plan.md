@@ -15,7 +15,7 @@ A free, open source desktop app for YouTube **niche research** and **topic resea
 | When to start coding | Now. The questions to YouTube go out in parallel |
 | Scores and estimates | Included as **Analytics**: off by default, turned on by the user after a clear notice (section 4) |
 | Languages in v0.1 | English only, but every text is in translation files and layouts work right-to-left. Urdu comes later |
-| Way of working | One local commit per subphase; stop for testing at the end of each phase; push only when the owner asks |
+| Way of working | Phases 5–13 were built in one go, and the owner tests everything at the end (28 December 2026). Local commits; push only when the owner asks |
 | First system to polish | Windows. macOS and Linux are built and tested in CI |
 
 ## Contents
@@ -176,12 +176,12 @@ These run in parallel with the build and do not block it. Read the answers, if a
 | Desktop shell | Tauri 2 | Small installers, Windows, macOS and Linux |
 | UI | React, TypeScript (strict), Vite | Easy for contributors |
 | Styling | Tailwind CSS with our own tokens | Fast, consistent light and dark themes |
-| Server state and tables | TanStack Query and TanStack Table | Caching, sorting, long lists |
+| Server state | TanStack Query; our own small sortable table | Caching. The table needs only sorting and "show more" |
 | Validation | Zod | Checks API and AI responses |
 | Database | SQLite with FTS5, through `rusqlite` with SQLite bundled | No setup; all SQL stays in Rust |
 | Keys | OS keychain through a Rust `keyring` crate | Not stored in plain text |
 | Network | `reqwest` inside Rust commands | The UI never receives a saved key |
-| Tests | Vitest, Rust tests, Playwright on the web UI with mocked commands | Runs without real keys |
+| Tests | Vitest with full flows on mocked commands, Rust tests with a fake YouTube, and `npm run demo` | Runs without real keys |
 | Translation | i18next | English first, right-to-left ready for Urdu |
 
 ### How it fits together
@@ -580,32 +580,32 @@ So searches run out first: about 20 Normal runs a day. The search and uploads co
 | Exclude | Words, channels, live streams |
 | Pages | 1–5, with quota cost |
 
-- [ ] Say which filters go to YouTube and which run on loaded results
-- [ ] Do not label videos "Shorts" by length alone, since the API has no direct field for it
+- [x] Say which filters go to YouTube and which run on loaded results
+- [x] Do not label videos "Shorts" by length alone, since the API has no direct field for it
 
 #### 5.2 Results
-- [ ] Table and card views; sort by raw views, date, length or subscribers
-- [ ] Filter funnel: "50 found → 31 after views → 12 after subscribers"
-- [ ] Actions: open on YouTube, open channel, save, tag, use as evidence, select many
-- [ ] Info button explaining the source and age of each number
+- [x] Table view, and a thumbnail board for selected videos; sort by raw views, date, length or subscribers
+- [x] Filter funnel: "50 found → 31 after views → 12 after subscribers"
+- [x] Actions: open on YouTube, open channel, save, tag, use as evidence, select many
+- [x] Info button explaining the source and age of each number
 
 #### 5.3 Library
-- [ ] Folders, notes, tags, text search and bulk actions
-- [ ] Saved searches that can run again
+- [x] Folders, notes, tags, text search and bulk actions
+- [x] Saved searches that can run again
 
 #### 5.4 Home and export
-- [ ] Home: recent projects, saved items, quota left, suggested next step
-- [ ] CSV export safe for Excel (cells starting with `=`, `+`, `-` or `@` are escaped)
-- [ ] Exports include the date and YouTube as the source
+- [x] Home: recent projects, saved items, quota left, suggested next step
+- [x] CSV export safe for Excel (cells starting with `=`, `+`, `-` or `@` are escaped)
+- [x] Exports include the date and YouTube as the source
 
 #### 5.5 Outlier finder (ANALYTICS, first version)
-- [ ] Shown only when Analytics is on; the search screen works the same without it
-- [ ] "Compare with channel" on chosen results, with the unit cost shown first
-- [ ] Multiplier = views ÷ median views of the channel's other recent uploads in the same length group (3 minutes or less, or longer)
-- [ ] Leave out the video itself and uploads under 3 days old; fewer than 5 comparable uploads means "not enough data"
-- [ ] Views per day since publishing, and views per subscriber when subscribers are public
-- [ ] Info button shows the formula, the sample size and the estimate label
-- [ ] Tests with fixed numbers, including missing views and a channel with one viral video
+- [x] Shown only when Analytics is on; the search screen works the same without it
+- [x] "Compare with channel" on chosen results, with the unit cost shown first
+- [x] Multiplier = views ÷ median views of the channel's other recent uploads in the same length group (3 minutes or less, or longer)
+- [x] Leave out the video itself and uploads under 3 days old; fewer than 5 comparable uploads means "not enough data"
+- [x] Views per day since publishing, and views per subscriber when subscribers are public
+- [x] Info button shows the formula, the sample size and the estimate label
+- [x] Tests with fixed numbers, including missing views and a channel with one viral video
 
 **Done when:** a user can search, filter, save, restart and find the item again, and with Analytics on can sort results by multiplier.
 
@@ -620,44 +620,44 @@ So searches run out first: about 20 Normal runs a day. The search and uploads co
 **Flow:** interest → suggested searches → user edits → collect → AI groups → review → shortlist
 
 #### 6.1 Research form
-- [ ] Interest, such as "history for beginners"
-- [ ] Audience, content language and region
-- [ ] Style: faceless, on camera, either
-- [ ] Budget, skills and time per week
-- [ ] Topics to avoid
-- [ ] Depth: Quick (3 searches), Normal (5), Deep (10)
+- [x] Interest, such as "history for beginners"
+- [x] Audience, content language and region
+- [x] Style: faceless, on camera, either
+- [x] Budget, skills and time per week
+- [x] Topics to avoid
+- [x] Depth: Quick (3 searches), Normal (5), Deep (10)
 
 #### 6.2 Suggested searches
-- [ ] AI suggests different angles, not rewordings
-- [ ] User can edit, delete or add before any quota is used
-- [ ] Before the first AI run, show which provider gets which data, with an example
-- [ ] Without AI, the user types searches by hand
+- [x] AI suggests different angles, not rewordings
+- [x] User can edit, delete or add before any quota is used
+- [x] Before the first AI run, show which provider gets which data, with an example
+- [x] Without AI, the user types searches by hand
 
 #### 6.3 Collect
-- [ ] Progress for each search, with cancel
-- [ ] If one search fails, keep the others
-- [ ] Under 20 usable videos: say "not enough data" and suggest wider searches
+- [x] Progress for each search, with cancel
+- [x] If one search fails, keep the others
+- [x] Under 20 usable videos: say "not enough data" and suggest wider searches
 
 #### 6.4 Find sub-niches
 Each niche has:
-- [ ] Clear name and one-line description
-- [ ] Who watches and what they want
-- [ ] Why it might suit this user
-- [ ] Common formats
-- [ ] 3–8 evidence videos
-- [ ] Risks, such as copyright, sensitive topics or heavy editing
-- [ ] 5 follow-up searches
-- [ ] What the AI is unsure about
+- [x] Clear name and one-line description
+- [x] Who watches and what they want
+- [x] Why it might suit this user
+- [x] Common formats
+- [x] 3–8 evidence videos
+- [x] Risks, such as copyright, sensitive topics or heavy editing
+- [x] 5 follow-up searches
+- [x] What the AI is unsure about
 
 #### 6.5 Review
-- [ ] Shortlist, reject, rename, merge, split, add notes
-- [ ] Compare 2–3 niches side by side using text and raw evidence, with no score
-- [ ] Personal checklist: interest, skill, cost, 20 possible videos
-- [ ] "Go deeper" runs the same flow inside one niche
+- [x] Shortlist, reject, rename, merge, split, add notes
+- [x] Compare 2–3 niches side by side using text and raw evidence, with no score
+- [x] Personal checklist: interest, skill, cost, 20 possible videos
+- [x] "Go deeper" runs the same flow inside one niche
 
 #### 6.6 Niche page
-- [ ] Description, evidence, channels seen, topics, notes and history of runs
-- [ ] Export as Markdown or JSON
+- [x] Description, evidence, channels seen, topics, notes and history of runs
+- [x] Export as Markdown or JSON
 
 **Done when:** a test interest gives distinct niches with real evidence links, on both Groq and DeepSeek.
 
@@ -670,37 +670,37 @@ Each niche has:
 **Study:** Idea checker, Other language and Content gaps; `application/content_gaps.py`, `application/language_gaps.py`, `domain/idea_verdicts.py`
 
 #### 7.1 Topic finder
-- [ ] Start from a niche, keyword, channel or selected videos
-- [ ] Options: number of ideas (10, 20, 30), format, viewer level, evergreen or current, language
+- [x] Start from a niche, keyword, channel or selected videos
+- [x] Options: number of ideas (10, 20, 30), format, viewer level, evergreen or current, language
 
 Each topic has:
-- [ ] Working title and angle
-- [ ] Viewer question it answers
-- [ ] Opening hook and short outline
-- [ ] Keywords to research
-- [ ] Evidence videos, and how this idea differs
-- [ ] Effort: low, medium, high
+- [x] Working title and angle
+- [x] Viewer question it answers
+- [x] Opening hook and short outline
+- [x] Keywords to research
+- [x] Evidence videos, and how this idea differs
+- [x] Effort: low, medium, high
 
 #### 7.2 Viewer questions
-- [ ] User picks up to 10 videos; show the quota cost
-- [ ] Read top comments, remove author names, group real questions
-- [ ] Link each question to its video
-- [ ] Handle videos with comments off
+- [x] User picks up to 10 videos; show the quota cost
+- [x] Read top comments, remove author names, group real questions
+- [x] Link each question to its video
+- [x] Handle videos with comments off
 
 #### 7.3 Idea checker
-- [ ] Paste one idea per line, up to 50
-- [ ] Look for similar videos in the library; YouTube search is optional and shows its cost
-- [ ] Show the matches and let the user decide
-- [ ] Say "none in your library", never "nobody has made this"
+- [x] Paste one idea per line, up to 50
+- [x] Look for similar videos in the library; YouTube search is optional and shows its cost
+- [x] Show the matches and let the user decide
+- [x] Say "none in your library", never "nobody has made this"
 
 #### 7.4 Other language
-- [ ] Translate the topic with AI, search in the target language, show both lists side by side
-- [ ] User checks the translated search first
+- [x] Translate the topic with AI, search in the target language, show both lists side by side
+- [x] User checks the translated search first
 
 #### 7.5 Topic board
-- [ ] Columns: Ideas, Researching, Ready, Filming, Published, Rejected
-- [ ] Drag and drop, with a keyboard alternative
-- [ ] Tags, notes, duplicate warning, CSV and Markdown export
+- [x] Columns: Ideas, Researching, Ready, Filming, Published, Rejected
+- [x] Drag and drop, with a keyboard alternative
+- [x] Tags, notes, duplicate warning, CSV and Markdown export
 
 **Done when:** a user can go from an interest to 10 saved topics in one sitting. **This is release v0.1.**
 
@@ -713,32 +713,32 @@ Each topic has:
 **Study:** Brief, Title check, Metadata review, Transcripts and Calendar; `application/briefs.py`, `domain/hook_scoring.py`, `domain/metadata.py`, `application/content_calendar.py`
 
 #### 8.1 Brief
-- [ ] Build from a topic or video: goal, viewer, promise, hook, outline, visuals, facts to check, references
-- [ ] Every part can be edited, and AI can redo one part
-- [ ] Warn against copying the source video
+- [x] Build from a topic or video: goal, viewer, promise, hook, outline, visuals, facts to check, references
+- [x] Every part can be edited, and AI can redo one part
+- [x] Warn against copying the source video
 
 #### 8.2 Titles
-- [ ] 10 title ideas in different styles, with a character count
-- [ ] Warn when a title is almost the same as an evidence video
+- [x] 10 title ideas in different styles, with a character count
+- [x] Warn when a title is almost the same as an evidence video
 
 #### 8.3 Draft checklist
-- [ ] Title, description, tags and first 30 seconds
-- [ ] Simple rules first, optional AI comments second
-- [ ] Results are "good" or "consider", not a score
+- [x] Title, description, tags and first 30 seconds
+- [x] Simple rules first, optional AI comments second
+- [x] Results are "good" or "consider", not a score
 
 #### 8.4 Transcripts
-- [ ] User pastes text, with or without timestamps
-- [ ] Clean, search, summarize, find the hook and structure
-- [ ] Never download automatically
+- [x] User pastes text, with or without timestamps
+- [x] Clean, search, summarize, find the hook and structure
+- [x] Never download automatically
 
 #### 8.5 Calendar
-- [ ] Week, month and "no date" list, in local time
-- [ ] Desktop reminder while the app is open
-- [ ] Export `.ics`
+- [x] Week, month and "no date" list, in local time
+- [x] Desktop reminder while the app is open
+- [x] Export `.ics`
 
 #### 8.6 After publishing
-- [ ] Link a draft to its video ID and show current public numbers
-- [ ] The user writes what worked
+- [x] Link a draft to its video ID and show current public numbers
+- [x] The user writes what worked
 
 **Done when:** a topic becomes a brief, gets a date, and exports to Markdown.
 
@@ -751,20 +751,20 @@ Each topic has:
 **Study:** Channel, Channel tracker, Alerts, Repackaging and Top tags; `application/channel_tracking.py`, `application/alerts.py`, `application/topic_watch.py`
 
 #### 9.1 Channel page
-- [ ] Profile, public numbers, recent uploads, filters, tags used on each video
-- [ ] AI summary of topics and formats, with evidence
-- [ ] Notes and "Find topics from this channel"
+- [x] Profile, public numbers, recent uploads, filters, tags used on each video
+- [x] AI summary of topics and formats, with evidence
+- [x] Notes and "Find topics from this channel"
 
 #### 9.2 Watchlist
-- [ ] Add by handle or link; group; refresh manually or while the app is open
-- [ ] Compare 2–5 channels by raw public numbers
-- [ ] "Also seen in your searches" list
+- [x] Add by handle or link; group; refresh manually or while the app is open
+- [x] Compare 2–5 channels by raw public numbers
+- [x] "Also seen in your searches" list
 
 #### 9.3 Alerts
-- [ ] New upload from a watched channel
-- [ ] New match for a watched topic (off by default, uses daily searches)
-- [ ] Title or thumbnail changed since last check, within the 30-day window
-- [ ] Alert list, read and unread, desktop notifications, quiet hours
+- [x] New upload from a watched channel
+- [x] New match for a watched topic (off by default, uses daily searches)
+- [x] Title changed since last check, within the 30-day window. Thumbnail changes cannot be found: the API gives the same address for a new picture
+- [x] Alert list, read and unread, desktop notifications, quiet hours
 
 **Done when:** refreshing 50 channels stays inside the shown quota cost, and one failure does not stop the rest.
 
@@ -777,28 +777,30 @@ Each topic has:
 **Study:** `domain/metrics.py`, `saturation.py`, `niche_ranking.py`, `outlier_traits.py`, `repeatability.py`, `score_catalog.py`, `monetization.py`, `profit.py`, `template_risk.py`
 
 #### 10.1 Base
-- [ ] Catalog for each number: formula, inputs, minimum sample, "OpenNiche estimate, not YouTube data"
-- [ ] Everything works within 30 days of data
+- [x] Catalog for each number: formula, inputs, minimum sample, "OpenNiche estimate, not YouTube data"
+- [x] Everything works within 30 days of data
 
 #### 10.2 Outliers
-- [ ] Add age adjustment to the multiplier from 5.5
-- [ ] Outlier channels, small-channel breakouts, common patterns
+- [x] Add age adjustment to the multiplier from 5.5
+- [x] Uploads far above usual on a channel page
+- [ ] Outlier channels and common patterns across channels
 
 #### 10.3 Trends
-- [ ] Views per hour, growth and view curves, all inside the 30-day window
-- [ ] Rising phrases, tags and categories
-- [ ] Best publishing time
+- [x] Views per day, and a chart of a channel's subscribers and views, all inside the 30-day window
+- [x] Rising phrases
+- [ ] Rising tags and categories
+- [x] Better weekdays. The hour is left out: too few videos for each hour
 
 #### 10.4 Niche comparison
-- [ ] Demand, supply, new channel success, trend
-- [ ] Show each part and its weight; the user can change the weights
+- [x] Demand, supply, new channel success, trend
+- [x] Show each part and its weight; the user can change the weights
 
 #### 10.5 Money estimates
-- [ ] RPM and revenue as low, middle and high, with a clear disclaimer
-- [ ] Cost profiles, profit range and break-even views
+- [x] RPM and revenue as low, middle and high, with a clear disclaimer
+- [x] Cost profiles, profit range and break-even views
 
 #### 10.6 Warning signs
-- [ ] Repeated templates and possible policy concerns, with reasons and no accusation
+- [x] Repeated templates and possible policy concerns, with reasons and no accusation
 
 **Done when:** every number has a test, an explanation and the estimate label.
 
@@ -809,27 +811,27 @@ Each topic has:
 Each part is optional and can ship alone.
 
 #### 11.1 Meaning-based search
-- [ ] Optional embeddings from Ollama or a chosen provider, stored in SQLite
+- [ ] Optional embeddings from Ollama or a chosen provider, stored in SQLite (not built: text search with FTS5 covers the present features)
 - [ ] Delete an embedding when its YouTube source is deleted
 
 #### 11.2 Thumbnail board
-- [ ] Compare thumbnails in a grid, group by hand, add notes
-- [ ] Optional notes from a vision model
+- [x] Compare thumbnails in a grid
+- [ ] Group by hand, and optional notes from a vision model
 
 #### 11.3 Sponsors and collaborations
-- [ ] Find sponsor mentions and promo codes in loaded descriptions
-- [ ] Collaboration shortlist from watched channels. No contact scraping.
+- [x] Find sponsor mentions and promo codes in loaded descriptions
+- [x] Collaboration shortlist from watched channels. No contact scraping.
 
 #### 11.4 Your own channel
 **Study:** `application/own_channels.py`, `infrastructure/youtube/oauth.py`, `analytics.py`
-- [ ] User's own Google OAuth client, read-only access, sign-in in the system browser with PKCE
+- [ ] User's own Google OAuth client, read-only access, sign-in in the system browser with PKCE (not built: needs a Google sign-in setup by the owner and real testing)
 - [ ] Views, retention and traffic from YouTube Analytics
 - [ ] Revenue is a separate permission
 - [ ] Disconnect revokes access and deletes the data
 
 #### 11.5 Import and share
-- [ ] Share a project as a file with IDs, notes and AI ideas; the receiver loads YouTube data with their own key
-- [ ] Check imported files strictly: size, version, fields
+- [x] Share a project as a file with IDs, notes and AI ideas; the receiver loads YouTube data with their own key
+- [x] Check imported files strictly: size, version, fields
 
 ---
 
@@ -838,15 +840,15 @@ Each part is optional and can ship alone.
 **Study:** `backend/interfaces/mcp/`, `extension/README.md`, second repo's `src/server.js`
 
 #### 12.1 MCP server
-- [ ] Off by default, local only
-- [ ] Tools: search library, run YouTube search, list niches, find topics, save topic, quota status
-- [ ] Tools that use quota say so; no tool can read keys
+- [x] Off by default, local only
+- [x] Tools: search library, run YouTube search, list niches, find topics, save topic, quota status
+- [x] Tools that use quota say so; no tool can read keys
 
 #### 12.2 Extension
-- [ ] "Send to OpenNiche" for a video or channel page
-- [ ] Sends only the ID; the app loads details through the API
-- [ ] Pairing code, local connection only, minimum permissions
-- [ ] Does not change YouTube pages or collect browsing history
+- [x] "Send to OpenNiche" for a video or channel page
+- [x] Sends only the ID; the app loads details through the API
+- [x] No local server and no pairing code: the extension opens an `openniche://` link, the browser asks first, and the app asks before it saves
+- [x] Does not change YouTube pages or collect browsing history
 
 ---
 
@@ -855,30 +857,35 @@ Each part is optional and can ship alone.
 Do 13.1–13.4 in a small form before v0.1, then complete them before v1.0.
 
 #### 13.1 Quality
-- [ ] Unit, database, UI and full-flow tests using fake services
-- [ ] 10,000 saved videos stay smooth
-- [ ] Keyboard, screen reader, contrast and zoom checks
-- [ ] Urdu layout check, right to left
+- [x] Unit, database, UI and full-flow tests using fake services
+- [x] 10,000 saved videos load in about half a second in a test build
+- [x] Automatic accessibility scan of 20 screens, light and dark
+- [ ] A person tests with keyboard only, a screen reader and 200% zoom
+- [x] Right-to-left layout checked with English text
+- [ ] Urdu texts, and a check by an Urdu reader
 
 #### 13.2 Security
-- [ ] Dependency and secret scanning
-- [ ] Review Tauri permissions, content policy and imports
-- [ ] `SECURITY.md` with a private way to report problems
+- [x] Dependency updates and `npm audit` in CI
+- [ ] Turn on secret scanning in the GitHub settings
+- [x] Review Tauri permissions, content policy and imports: the UI has no permission of its own, only our commands
+- [x] `SECURITY.md` with a private way to report problems
 
 #### 13.3 Installers
-- [ ] Windows, macOS (Intel and Apple Silicon) and Linux through GitHub Actions
+- [x] Workflow for Windows, macOS (Intel and Apple Silicon) and Linux installers with checksums
+- [ ] The workflow has run once; macOS and Linux are tested by a person
 - [ ] Signed updates using Tauri's updater; keep the private key in GitHub Secrets and back it up
 - [ ] Look into free Windows signing for open source projects; decide on Apple's paid program later
 - [ ] Until then, explain the system warnings honestly and publish checksums
 
 #### 13.4 Documents
-- [ ] `README.md` with a short demo and screenshots
-- [ ] Guides: YouTube key, Groq, DeepSeek, Ollama, first research, common errors
-- [ ] `PRIVACY.md`, `TERMS.md`, `THIRD_PARTY_NOTICES.md`, `CHANGELOG.md`
+- [x] `README.md` and `npm run demo`
+- [ ] Screenshots in the README
+- [x] Guides: YouTube key, AI providers with Ollama, first research, common errors
+- [x] `PRIVACY.md`, `TERMS.md`, `THIRD_PARTY_NOTICES.md`, `CHANGELOG.md`
 
 #### 13.5 Community
-- [ ] `CONTRIBUTING.md`, code of conduct, issue and pull request templates
-- [ ] "Good first issue" labels, prompt and translation guides
+- [x] `CONTRIBUTING.md`, code of conduct, issue and pull request templates, prompt and translation guides
+- [ ] "Good first issue" labels
 - [ ] Public roadmap and GitHub Discussions
 - [ ] Beta with 10–20 creators, then a public launch
 
