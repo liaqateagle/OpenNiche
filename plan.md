@@ -526,33 +526,35 @@ So searches run out first: about 20 Normal runs a day. The search and uploads co
 | Custom | Entered by the user |
 
 - [x] Check each URL with the real service (done in Phase 2)
-- [ ] Temperature is optional per model: current Claude models refuse it
-- [ ] One shared connector for OpenAI-style chat, with small per-provider differences, and one for Claude
+- [x] No temperature setting: several current models refuse it, and the tasks do not need it
+- [x] Settings for the longest wait and the longest answer
+- [x] One shared connector for OpenAI-style chat, with small per-provider differences, and one for Claude
 - [x] Load model names from the provider; do not hard-code them. Allow manual entry.
 - [x] Keep a separate key per provider, and never send one provider's key to another
 - [x] Require HTTPS except for localhost
 
 #### 4.2 Structured answers
-- [ ] Ask for JSON, check it with Zod, retry once with the error, then show a clear failure
-- [ ] Fall back when a model does not support JSON mode
-- [ ] Remove evidence IDs that were not in the input
-- [ ] Remove any score, view count or revenue figure the AI invents
+- [x] Ask for JSON, check it with Zod, retry once with the error, then show a clear failure
+- [x] Fall back when a model does not support JSON mode
+- [x] Remove evidence IDs that were not in the input
+- [x] Remove any score, view count or revenue figure the AI invents
 
 #### 4.3 Prompts
-- [ ] Plain Markdown files in `prompts/` with a version number
-- [ ] Tasks: `expand_searches`, `find_niches`, `find_topics`, `viewer_questions`, `brief`, `titles`, `draft_review`
-- [ ] YouTube text goes in a marked data block, with an instruction to ignore commands inside it
-- [ ] Answer language can differ from video language
+- [x] Plain Markdown files in `prompts/` with a version number
+- [x] Tasks: `expand_searches`, `find_niches`, `find_topics`, `viewer_questions`. `brief`, `titles` and `draft_review` are written in Phase 8, with the screens that use them
+- [x] YouTube text goes in a marked data block, with an instruction to ignore commands inside it
+- [x] Answer language can differ from video language
 
 #### 4.4 Limits and privacy
-- [ ] Show what will be sent before the first AI run
-- [ ] Send only needed fields: ID, title, channel, date, short description
-- [ ] Split long input to fit the model; show tokens used when reported
-- [ ] Cancel button, rate-limit message with wait time
+- [ ] Show what will be sent before the first AI run with real research (moved to 6.2, the first screen that does this)
+- [x] Send only needed fields: ID, title, channel, date, short description
+- [x] Send only as many videos as the provider can read, and tell how many were used; show tokens used when reported
+- [x] Cancel button, rate-limit message with wait time
 
 #### 4.5 Quality check
-- [ ] 10 saved research examples with fake data
-- [ ] Compare Groq, DeepSeek and one Ollama model for valid JSON, real evidence and useful answers
+- [x] "Try your AI" in Settings: runs the real niche task on 16 made-up videos and shows niches, evidence, time and tokens
+- [ ] The owner has run it with Groq and one other provider
+- [ ] 10 saved research examples to compare models (moved to Phase 6, when the full flow exists)
 
 **Done when:** the same task works on Groq, DeepSeek and Ollama, and bad JSON never crashes the app.
 
@@ -628,6 +630,7 @@ So searches run out first: about 20 Normal runs a day. The search and uploads co
 #### 6.2 Suggested searches
 - [ ] AI suggests different angles, not rewordings
 - [ ] User can edit, delete or add before any quota is used
+- [ ] Before the first AI run, show which provider gets which data, with an example
 - [ ] Without AI, the user types searches by hand
 
 #### 6.3 Collect

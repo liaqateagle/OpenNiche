@@ -22,6 +22,8 @@ Desktop app (Tauri 2, React, SQLite) for YouTube niche and topic research. Users
 - Keys live in the OS keychain. No command returns a key to the UI, and no key goes in SQLite, logs, errors, URLs, exports or git.
 - Only Rust makes network requests and runs SQL. The UI calls named commands through `src/core/backend.ts`, which checks responses with Zod.
 - Never pass on or log text from a provider's error: some repeat part of the key. Map it to one of our codes, as in `youtube.rs` and `ai.rs`.
+- AI tasks go through `runTask` in `src/core/ai/run.ts`: prompt file, Zod schema, one repair. Give the AI short refs (`v1`), never IDs or view counts, turn refs back with `resolveRefs`, and clean explanations with `removeClaims`.
+- Raise the `version` in a file in `prompts/` when you change its text.
 - A saved AI key belongs to its address. Changing the address deletes the key.
 - YouTube requests go only through `App::youtube` in `engine.rs`, which reserves quota, retries and can be cancelled. New endpoints go in the `Endpoint` list in `youtube.rs`.
 - Every table with YouTube data has `fetched_at` and is listed in `YOUTUBE_TABLES` in `db.rs`, so cleanup and backups cover it.
