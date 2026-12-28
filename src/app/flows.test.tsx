@@ -160,7 +160,7 @@ describe('the way of a creator', () => {
     // Ideas come without another question.
     await user.click(await button('Save for later: Bread before ovens'))
     await user.click(await button('Make this video: One night with a Roman baker'))
-    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Roman baker')
+    expect(await screen.findByRole('heading', { level: 1, name: /Roman baker/ })).toBeVisible()
     expect(fake.tables.topics).toHaveLength(2)
 
     // It opens at the plan, because the title is there already.
