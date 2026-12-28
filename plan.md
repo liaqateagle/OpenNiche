@@ -409,7 +409,7 @@ Every reference feature is listed, so nothing is missed. **Phase** is where we b
 - [x] GitHub Actions: lint, types and tests on each pull request
 - [x] Test builds for Windows, macOS and Linux are set up
 - [ ] First CI run is green on all three (after the repo is on GitHub)
-- [ ] Turn on private vulnerability reporting in the GitHub repo settings, because `SECURITY.md` relies on it
+- [x] Turn on private vulnerability reporting in the GitHub repo settings, because `SECURITY.md` relies on it
 
 **Done when:** the app opens on Windows and keeps its theme after restart, all checks pass, and CI is ready to build all three systems once the repo is on GitHub.
 
