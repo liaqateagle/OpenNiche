@@ -19,9 +19,8 @@ export function AiTest({ provider }: { provider: string }) {
   const number = new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 1 })
   const result = test.data
   return (
-    <Card title={t('aiTest.title')}>
+    <Card title={t('aiTest.title')} intro={t('aiTest.text')}>
       <div className="flex flex-col items-start gap-4">
-        <p className="text-muted">{t('aiTest.text')}</p>
         {test.isPending ? (
           <>
             <p role="status">{t('aiTest.running')}</p>

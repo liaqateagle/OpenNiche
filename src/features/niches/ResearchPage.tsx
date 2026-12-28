@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { Check, Plus, Search, Sparkles, ThumbsDown, ThumbsUp, Trash2, Undo2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
@@ -15,10 +16,11 @@ import {
 import { useAction, useQuota } from '../../app/queries'
 import { ConfirmButton } from '../../components/ConfirmButton'
 import { JobStatus } from '../../components/JobStatus'
+import { PageHeader } from '../../components/PageHeader'
 import { SaveFile } from '../../components/SaveFile'
 import { ErrorState, ErrorText, Loading } from '../../components/states'
-import { Button, Checkbox, List, PageTitle, Tag, TextField } from '../../components/ui'
-import { VideoTable } from '../../components/VideoTable'
+import { Button, Checkbox, List, More, Tag, TextField } from '../../components/ui'
+import { VideoList } from '../../components/VideoList'
 import { expandSearches, findNiches, type CreatorProfile } from '../../core/ai/tasks'
 import { backend, toBackendError } from '../../core/backend'
 import { projectToFile } from '../../core/export'
@@ -33,21 +35,29 @@ import {
   type ProjectDetails,
 } from '../../core/records'
 import { AiButton, AiLabel } from '../ai/AiGate'
-import { NicheCompare } from './NicheCompare'
 import { Phrases } from './Estimates'
+import { NicheCompare } from './NicheCompare'
 
 /** Fewer videos than this give no good niches. */
 const ENOUGH = 20
 
+const stages = ['searches', 'videos', 'niches'] as const
+type Stage = (typeof stages)[number]
+
 export function ResearchPage() {
   const id = Number(useParams().id)
   const { item: project, missing, ...projects } = useRecord('projects', id)
+  const niches = useRecords('niches', { column: 'project_id', value: id })
+  const videos = useQuery({
+    queryKey: ['project-videos', id],
+    queryFn: () => backend.projectVideos(id),
+  })
   if (projects.isError) {
     return <ErrorState error={projects.error} onRetry={() => void projects.refetch()} />
   }
   if (missing) return <Navigate to="/niches" replace />
-  if (!project) return <Loading />
-  return <Research key={id} project={project} />
+  if (!project || !niches.data || !videos.data) return <Loading />
+  return <Research key={id} project={project} niches={niches.data} videoIds={videos.data} />
 }
 
 const toProfile = ({ goal, region, details }: Project): CreatorProfile => ({
@@ -66,57 +76,128 @@ const saveDetails = (project: Project, part: Partial<ProjectDetails>) =>
     { id: project.id, fields: { details: asJson({ ...project.details, ...part }) } },
   ])
 
-function Research({ project }: { project: Project }) {
+/** One step on the screen at a time, each with one main button. */
+function Research({
+  project,
+  niches,
+  videoIds,
+}: {
+  project: Project
+  niches: Niche[]
+  videoIds: string[]
+}) {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const niches = useRecords('niches', { column: 'project_id', value: project.id })
   const topics = useRecords('topics').data ?? []
-  const ids = useQuery({
-    queryKey: ['project-videos', project.id],
-    queryFn: () => backend.projectVideos(project.id),
-  })
-  const { rows } = useKnownRows(ids.data ?? [])
+  const { rows } = useKnownRows(videoIds)
+  // People come back to where they stopped.
+  const [stage, setStage] = useState<Stage>(
+    niches.length > 0 ? 'niches' : videoIds.length > 0 ? 'videos' : 'searches',
+  )
+  const reached = { searches: true, videos: rows.length > 0, niches: niches.length > 0 }
   const remove = useAction(async () => {
     await records.remove('projects', [project.id])
     await navigate('/niches')
   })
   return (
-    <div className="flex flex-col gap-8">
-      <div>
-        <Link to="/niches" className="text-muted hover:underline">
-          {t('nav.niches')}
-        </Link>
-        <PageTitle>{project.name}</PageTitle>
-      </div>
-      <Searches project={project} />
-      <Found rows={rows} />
-      {rows.length > 0 && <Find project={project} rows={rows} />}
-      {niches.isError && <ErrorState error={niches.error} />}
-      <Review project={project} niches={niches.data ?? []} projectRows={rows} />
-      <section className="border-line flex flex-col items-start gap-3 border-t pt-6">
-        <div className="flex flex-wrap gap-3">
-          <SaveFile
-            name={project.name}
-            kind="json"
-            content={() => projectToFile(project, niches.data ?? [], topics)}
-          >
-            {t('niches.share')}
-          </SaveFile>
-          <ConfirmButton
-            danger
-            label={t('niches.deleteProject')}
-            question={t('niches.deleteProjectAsk')}
-            onConfirm={() => remove.mutate()}
-          />
-        </div>
-        <p className="text-muted text-sm">{t('niches.shareNote')}</p>
-        {remove.isError && <ErrorText error={remove.error} />}
-      </section>
+    <>
+      <PageHeader
+        section="niche"
+        title={project.name}
+        back={{ to: '/niches', text: t('nav.niches') }}
+      />
+      <nav aria-label={t('niches.steps')} className="mb-8">
+        <ol className="grid grid-cols-3 gap-3">
+          {stages.map((name, index) => {
+            const done = reached[name] && stages.indexOf(stage) > index
+            return (
+              <li key={name}>
+                <button
+                  type="button"
+                  aria-current={stage === name ? 'step' : undefined}
+                  disabled={!reached[name]}
+                  onClick={() => setStage(name)}
+                  className="border-line bg-surface aria-[current=step]:border-accent aria-[current=step]:shadow-lift disabled:text-muted flex w-full items-center gap-3 rounded-2xl border-2 p-4 text-start disabled:cursor-not-allowed"
+                >
+                  <span
+                    className={`grid size-9 shrink-0 place-items-center rounded-full font-bold ${
+                      stage === name || done ? 'bg-accent text-on-accent' : 'bg-hover'
+                    }`}
+                  >
+                    {done ? <Check aria-hidden className="size-5" /> : index + 1}
+                  </span>
+                  <span className="font-semibold">{t(`niches.stage.${name}`)}</span>
+                </button>
+              </li>
+            )
+          })}
+        </ol>
+      </nav>
+
+      {stage === 'searches' && (
+        <Searches project={project} found={rows.length} onNext={() => setStage('videos')} />
+      )}
+      {stage === 'videos' && (
+        <Videos
+          project={project}
+          rows={rows}
+          onBack={() => setStage('searches')}
+          onNext={() => setStage('niches')}
+        />
+      )}
+      {stage === 'niches' && (
+        <Review
+          project={project}
+          niches={niches}
+          projectRows={rows}
+          onMore={() => setStage('videos')}
+        />
+      )}
+
+      <footer className="border-line mt-12 border-t pt-4">
+        <More label={t('niches.options')}>
+          <div className="flex flex-col items-start gap-2">
+            <SaveFile
+              name={project.name}
+              kind="json"
+              content={() => projectToFile(project, niches, topics)}
+            >
+              {t('niches.share')}
+            </SaveFile>
+            <p className="text-muted text-sm">{t('niches.shareNote')}</p>
+            <ConfirmButton
+              danger
+              size="small"
+              label={t('niches.deleteProject')}
+              question={t('niches.deleteProjectAsk')}
+              onConfirm={() => remove.mutate()}
+            />
+            {remove.isError && <ErrorText error={remove.error} />}
+          </div>
+        </More>
+      </footer>
+    </>
+  )
+}
+
+function StageText({ title, text }: { title: string; text: string }) {
+  return (
+    <div>
+      <h2 className="text-2xl font-semibold">{title}</h2>
+      <p className="text-muted mt-1 max-w-2xl text-lg">{text}</p>
     </div>
   )
 }
 
-function Searches({ project }: { project: Project }) {
+function Searches({
+  project,
+  found,
+  onNext,
+}: {
+  project: Project
+  found: number
+  onNext: () => void
+}) {
   const { t } = useTranslation()
   const { languages } = useAi(project.language)
   const quota = useQuota().data
@@ -138,6 +219,7 @@ function Searches({ project }: { project: Project }) {
   const collect = useJob(async (_: void, options) => {
     setProblems([])
     await saveDetails(project, { searches: wanted })
+    let failed = 0
     for (const [index, { text }] of wanted.entries()) {
       try {
         await backend.search(
@@ -165,102 +247,125 @@ function Searches({ project }: { project: Project }) {
       } catch (error) {
         // One search that fails does not lose the others.
         if (toBackendError(error).code === 'cancelled') throw error
+        failed++
         setProblems((old) => [...old, { search: text, error }])
       }
     }
+    return failed
   })
   const change = (index: number, text: string) =>
     setSearches(searches.map((s, i) => (i === index ? { ...s, text } : s)))
 
   return (
-    <section className="flex flex-col gap-4">
-      <h2 className="text-lg font-semibold">{t('niches.step1')}</h2>
-      <p className="text-muted">{t('niches.step1Text')}</p>
-      <AiButton job={suggest} onRun={() => suggest.mutate()} disabled={collect.isPending}>
-        {t('niches.suggest')}
-      </AiButton>
-      <ul className="flex max-w-3xl flex-col gap-3">
+    <section className="flex flex-col gap-6">
+      <StageText title={t('niches.searchesTitle')} text={t('niches.searchesText')} />
+      <div className="bg-niche text-on-niche flex flex-wrap items-center gap-4 rounded-2xl p-5">
+        <Sparkles aria-hidden className="size-8 shrink-0" />
+        <p className="min-w-60 flex-1 font-medium">{t('niches.suggestText')}</p>
+        <AiButton
+          look="secondary"
+          icon={Sparkles}
+          job={suggest}
+          onRun={() => suggest.mutate()}
+          disabled={collect.isPending}
+        >
+          {t('niches.suggest')}
+        </AiButton>
+      </div>
+      <ul className="flex flex-col gap-3">
         {searches.map((search, index) => (
-          <li key={index} className="flex items-end gap-3">
+          <li
+            key={index}
+            className="border-line bg-surface shadow-lift flex items-start gap-3 rounded-2xl border p-4"
+          >
             <TextField
+              hideLabel
               className="flex-1"
               label={t('niches.search', { number: index + 1 })}
               hint={search.reason || undefined}
+              placeholder={t('niches.searchPlaceholder')}
               maxLength={200}
               value={search.text}
               onChange={(event) => change(index, event.target.value)}
             />
             <Button
-              look="secondary"
+              look="danger"
+              icon={Trash2}
+              className="px-3"
+              title={t('common.remove')}
               aria-label={`${t('common.remove')}: ${search.text}`}
               onClick={() => setSearches(searches.filter((_, i) => i !== index))}
-            >
-              {t('common.remove')}
-            </Button>
+            />
           </li>
         ))}
       </ul>
       <Button
-        look="secondary"
+        look="quiet"
+        icon={Plus}
         className="self-start"
         disabled={searches.length >= 20}
         onClick={() => setSearches([...searches, { text: '', reason: '' }])}
       >
         {t('niches.addSearch')}
       </Button>
-      {quota && (
-        <p className="text-muted text-sm">
-          {t('niches.cost', {
-            count: wanted.length,
-            left: Math.max(0, quota.searchLimit - quota.searches),
-          })}
-        </p>
+
+      {problems.length > 0 && !collect.isPending && (
+        <div className="border-danger bg-surface flex flex-col gap-3 rounded-2xl border p-5">
+          {problems.map(({ search, error }) => (
+            <div key={search}>
+              <p>{t('niches.failed', { search })}</p>
+              <ErrorText error={error} />
+            </div>
+          ))}
+        </div>
       )}
+      {collect.isPending || collect.isError ? <JobStatus job={collect} /> : null}
       {!collect.isPending && (
-        <Button
-          className="self-start"
-          disabled={wanted.length === 0 || suggest.isPending}
-          onClick={() => collect.mutate()}
-        >
-          {t('niches.collect')}
-        </Button>
+        <div className="flex flex-wrap items-center gap-4">
+          <Button
+            icon={Search}
+            disabled={wanted.length === 0 || suggest.isPending}
+            onClick={() =>
+              collect.mutate(undefined, { onSuccess: (failed) => failed === 0 && onNext() })
+            }
+          >
+            {t('niches.collect')}
+          </Button>
+          {found > 0 && (
+            <Button look="secondary" onClick={onNext}>
+              {t('niches.continue', { count: found })}
+            </Button>
+          )}
+          {quota && (
+            <p className="text-muted text-sm">
+              {t('niches.cost', {
+                count: wanted.length,
+                left: Math.max(0, quota.searchLimit - quota.searches),
+              })}
+            </p>
+          )}
+        </div>
       )}
-      <JobStatus job={collect} />
-      {problems.map(({ search, error }) => (
-        <div key={search}>
-          <p>{t('niches.failed', { search })}</p>
-          <ErrorText error={error} />
-        </div>
-      ))}
     </section>
   )
 }
 
-function Found({ rows }: { rows: VideoRow[] }) {
+function Videos({
+  project,
+  rows,
+  onBack,
+  onNext,
+}: {
+  project: Project
+  rows: VideoRow[]
+  onBack: () => void
+  onNext: () => void
+}) {
   const { t } = useTranslation()
-  const analytics = useAnalyticsOn()
-  if (rows.length === 0) return null
-  return (
-    <section className="flex flex-col gap-4">
-      <h2 className="text-lg font-semibold">{t('niches.step2')}</h2>
-      <p>{t('niches.found', { count: rows.length })}</p>
-      {rows.length < ENOUGH && <p className="font-medium">{t('niches.tooFew')}</p>}
-      <details>
-        <summary className="text-accent cursor-pointer">{t('niches.showVideos')}</summary>
-        <div className="mt-4">
-          <VideoTable rows={rows} />
-        </div>
-      </details>
-      {analytics && <Phrases rows={rows} />}
-    </section>
-  )
-}
-
-function Find({ project, rows }: { project: Project; rows: VideoRow[] }) {
-  const { t } = useTranslation()
-  const format = useFormat()
   const { provider, languages } = useAi(project.language)
+  const analytics = useAnalyticsOn()
   const [own, setOwn] = useState('')
+  const enough = rows.length >= ENOUGH
   const find = useJob(async (_: void, options) => {
     const result = await findNiches(
       toProfile(project),
@@ -293,50 +398,56 @@ function Find({ project, rows }: { project: Project; rows: VideoRow[] }) {
       found: result.niches.length,
     }
     await saveDetails(project, { runs: [run, ...project.details.runs].slice(0, 20) })
-    return result
   })
   const add = useAction(() =>
     records.save('niches', [{ fields: { project_id: project.id, name: own.trim() } }]),
   )
   return (
-    <section className="flex flex-col gap-4">
-      <h2 className="text-lg font-semibold">{t('niches.step3')}</h2>
-      <AiButton job={find} onRun={() => find.mutate()} disabled={rows.length < ENOUGH}>
-        {t('niches.find')}
-      </AiButton>
-      {find.data && <AiLabel coverage={find.data.coverage} />}
-      {!!find.data?.unsupported && (
-        <p>{t('niches.unsupported', { count: find.data.unsupported })}</p>
-      )}
-      {project.details.runs.length > 0 && (
-        <details>
-          <summary className="text-accent cursor-pointer text-sm">{t('niches.history')}</summary>
-          <List
-            items={project.details.runs.map((run) =>
-              t('niches.run', { ...run, date: format.date(run.at) }),
-            )}
-          />
-        </details>
-      )}
-      <form
-        className="flex max-w-xl items-end gap-3"
-        onSubmit={(event) => {
-          event.preventDefault()
-          add.mutate(undefined, { onSuccess: () => setOwn('') })
-        }}
-      >
-        <TextField
-          className="flex-1"
-          label={t('niches.ownName')}
-          maxLength={200}
-          value={own}
-          onChange={(event) => setOwn(event.target.value)}
-        />
-        <Button type="submit" look="secondary" disabled={!own.trim() || add.isPending}>
-          {t('niches.addOwn')}
+    <section className="flex flex-col gap-6">
+      <StageText
+        title={t('niches.found', { count: rows.length })}
+        text={t(enough ? 'niches.videosText' : 'niches.tooFew')}
+      />
+      {enough ? (
+        <div className="bg-niche text-on-niche flex flex-wrap items-center gap-4 rounded-2xl p-5">
+          <Sparkles aria-hidden className="size-8 shrink-0" />
+          <p className="min-w-60 flex-1 font-medium">{t('niches.findText')}</p>
+          <AiButton
+            icon={Sparkles}
+            job={find}
+            onRun={() => find.mutate(undefined, { onSuccess: onNext })}
+          >
+            {t('niches.find')}
+          </AiButton>
+        </div>
+      ) : (
+        <Button className="self-start" onClick={onBack}>
+          {t('niches.moreSearches')}
         </Button>
-      </form>
-      {add.isError && <ErrorText error={add.error} />}
+      )}
+      <More label={t('niches.withoutAi')}>
+        <form
+          className="flex max-w-xl items-end gap-3"
+          onSubmit={(event) => {
+            event.preventDefault()
+            add.mutate(undefined, { onSuccess: onNext })
+          }}
+        >
+          <TextField
+            className="flex-1"
+            label={t('niches.ownName')}
+            maxLength={200}
+            value={own}
+            onChange={(event) => setOwn(event.target.value)}
+          />
+          <Button type="submit" look="secondary" disabled={!own.trim() || add.isPending}>
+            {t('niches.addOwn')}
+          </Button>
+        </form>
+        {add.isError && <ErrorText error={add.error} />}
+      </More>
+      {analytics && <Phrases rows={rows} />}
+      <VideoList rows={rows} />
     </section>
   )
 }
@@ -345,12 +456,15 @@ function Review({
   project,
   niches,
   projectRows,
+  onMore,
 }: {
   project: Project
   niches: Niche[]
   projectRows: VideoRow[]
+  onMore: () => void
 }) {
   const { t } = useTranslation()
+  const format = useFormat()
   const topics = useRecords('topics').data ?? []
   const [selected, setSelected] = useState<number[]>([])
   const [comparing, setComparing] = useState(false)
@@ -381,86 +495,62 @@ function Review({
     setSelected([])
     setComparing(false)
   })
-  if (niches.length === 0) return null
 
   const order = { shortlisted: 0, new: 1, rejected: 2 }
   const shown = niches
     .filter((niche) => rejected || niche.status !== 'rejected')
     .sort((a, b) => order[a.status] - order[b.status] || a.id - b.id)
   const chosen = selected.flatMap((id) => niches.find((niche) => niche.id === id) ?? [])
+  const hidden = niches.filter((niche) => niche.status === 'rejected').length
+  const { runs } = project.details
 
   return (
-    <section className="flex flex-col gap-4">
-      <h2 className="text-lg font-semibold">{t('niches.step4')}</h2>
-      <p className="text-muted">{t('niches.reviewText')}</p>
-      <div className="flex flex-wrap items-center gap-3">
-        <Button
-          look="secondary"
-          disabled={chosen.length < 2 || chosen.length > 3}
-          onClick={() => setComparing(!comparing)}
-        >
-          {t('niches.compare')}
-        </Button>
-        <ConfirmButton
-          label={t('niches.merge')}
-          question={t('niches.mergeAsk')}
-          disabled={chosen.length < 2 || merge.isPending}
-          onConfirm={() => merge.mutate(chosen)}
-        />
-        <Checkbox
-          label={t('niches.showRejected')}
-          checked={rejected}
-          onChange={(event) => setRejected(event.target.checked)}
-        />
-      </div>
+    <section className="flex flex-col gap-6">
+      <StageText title={t('niches.reviewTitle')} text={t('niches.reviewText')} />
       {setStatus.isError && <ErrorText error={setStatus.error} />}
       {merge.isError && <ErrorText error={merge.error} />}
-      {comparing && chosen.length >= 2 && (
-        <NicheCompare niches={chosen} project={project} projectRows={projectRows} />
-      )}
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(20rem,1fr))] gap-4">
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(20rem,1fr))] gap-5">
         {shown.map((niche) => (
           <li
             key={niche.id}
-            className="border-line bg-surface flex flex-col gap-2 rounded-lg border p-4"
+            className={`bg-surface shadow-lift flex flex-col gap-3 rounded-2xl border-2 p-5 ${
+              niche.status === 'shortlisted' ? 'border-accent' : 'border-line'
+            } ${niche.status === 'rejected' ? 'border-dashed' : ''}`}
           >
-            <div className="flex items-start gap-3">
-              <input
-                type="checkbox"
-                className="accent-accent mt-1.5"
-                aria-label={t('niches.select', { name: niche.name })}
-                checked={selected.includes(niche.id)}
-                onChange={(event) =>
-                  setSelected(
-                    event.target.checked
-                      ? [...selected, niche.id]
-                      : selected.filter((id) => id !== niche.id),
-                  )
-                }
-              />
-              <Link to={`/niches/${niche.id}`} className="font-semibold hover:underline">
-                {niche.name}
-              </Link>
+            <div className="flex items-start justify-between gap-3">
+              <h3 className="text-lg leading-snug font-semibold">
+                <Link to={`/niches/${niche.id}`} className="hover:underline">
+                  {niche.name}
+                </Link>
+              </h3>
+              {niche.status !== 'new' && <Tag>{t(`niches.status.${niche.status}`)}</Tag>}
             </div>
-            <p className="flex flex-wrap gap-2">
-              <Tag>{t(`niches.status.${niche.status}`)}</Tag>
-              {niche.source === 'ai' && <Tag>{t('niches.ai')}</Tag>}
-            </p>
             <p>{niche.description}</p>
+            {niche.audience && (
+              <p className="text-muted text-sm">
+                <span className="font-semibold">{t('niches.audience')}:</span> {niche.audience}
+              </p>
+            )}
             <p className="text-muted text-sm">
               {t('aiTest.evidence', { count: niche.evidence.length })}
             </p>
-            <div className="mt-auto flex gap-3 pt-2">
+            <div className="mt-auto flex flex-wrap items-center gap-1 pt-2">
               {niche.status === 'new' ? (
                 <>
                   <Button
                     look="secondary"
+                    size="small"
+                    icon={ThumbsUp}
+                    aria-label={`${t('niches.shortlist')}: ${niche.name}`}
                     onClick={() => setStatus.mutate({ id: niche.id, status: 'shortlisted' })}
                   >
                     {t('niches.shortlist')}
                   </Button>
                   <Button
-                    look="secondary"
+                    look="quiet"
+                    size="small"
+                    icon={ThumbsDown}
+                    aria-label={`${t('niches.reject')}: ${niche.name}`}
                     onClick={() => setStatus.mutate({ id: niche.id, status: 'rejected' })}
                   >
                     {t('niches.reject')}
@@ -468,17 +558,93 @@ function Review({
                 </>
               ) : (
                 <Button
-                  look="secondary"
+                  look="quiet"
+                  size="small"
+                  icon={Undo2}
                   onClick={() => setStatus.mutate({ id: niche.id, status: 'new' })}
                 >
                   {t('niches.restore')}
                 </Button>
               )}
+              <Link
+                to={`/niches/${niche.id}`}
+                aria-label={`${t('niches.openNiche')}: ${niche.name}`}
+                className="text-accent hover:bg-hover ms-auto rounded-lg px-3 py-1.5 text-sm font-semibold"
+              >
+                {t('niches.openNiche')}
+              </Link>
             </div>
+            {niches.length > 1 && (
+              <label className="border-line text-muted flex items-center gap-2 border-t pt-3 text-sm">
+                <input
+                  type="checkbox"
+                  className="accent-accent size-4"
+                  aria-label={t('niches.select', { name: niche.name })}
+                  checked={selected.includes(niche.id)}
+                  onChange={(event) =>
+                    setSelected(
+                      event.target.checked
+                        ? [...selected, niche.id]
+                        : selected.filter((id) => id !== niche.id),
+                    )
+                  }
+                />
+                {t('niches.tick')}
+              </label>
+            )}
           </li>
         ))}
       </ul>
       {shown.some((niche) => niche.source === 'ai') && <AiLabel />}
+
+      {chosen.length > 0 && (
+        <div className="border-accent bg-surface shadow-lift sticky bottom-4 z-20 flex flex-wrap items-center gap-3 rounded-2xl border-2 p-4">
+          <p className="me-auto font-semibold">
+            {chosen.length === 1
+              ? t('niches.tickMore')
+              : t('niches.ticked', { count: chosen.length })}
+          </p>
+          {chosen.length > 1 && (
+            <>
+              <Button
+                size="small"
+                disabled={chosen.length > 3}
+                onClick={() => setComparing(!comparing)}
+              >
+                {t(comparing ? 'niches.compareClose' : 'niches.compare')}
+              </Button>
+              <ConfirmButton
+                size="small"
+                label={t('niches.merge')}
+                question={t('niches.mergeAsk')}
+                disabled={merge.isPending}
+                onConfirm={() => merge.mutate(chosen)}
+              />
+            </>
+          )}
+        </div>
+      )}
+      {comparing && chosen.length >= 2 && (
+        <NicheCompare niches={chosen.slice(0, 3)} projectRows={projectRows} />
+      )}
+
+      <div className="flex flex-wrap items-center gap-4">
+        <Button look="secondary" icon={Sparkles} onClick={onMore}>
+          {t('niches.findMore')}
+        </Button>
+        {hidden > 0 && (
+          <Checkbox
+            label={t('niches.showRejected', { count: hidden })}
+            checked={rejected}
+            onChange={(event) => setRejected(event.target.checked)}
+          />
+        )}
+      </div>
+      {runs.length > 0 && (
+        <More label={t('niches.history')}>
+          <List items={runs.map((run) => t('niches.run', { ...run, date: format.date(run.at) }))} />
+        </More>
+      )}
     </section>
   )
 }

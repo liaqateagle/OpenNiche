@@ -21,7 +21,7 @@ Optional estimates, such as how a video compares with its channel, are off until
 
 ## Guides
 
-[Get a YouTube key](docs/guides/youtube-key.md) · [Choose an AI](docs/guides/ai-providers.md) · [Your first research](docs/guides/first-research.md) · [Problems](docs/guides/problems.md)
+[Get a YouTube key](docs/guides/youtube-key.md) · [Choose an AI](docs/guides/ai-providers.md) · [Your first niche](docs/guides/first-research.md) · [Problems](docs/guides/problems.md)
 
 ## Run it from source
 

@@ -4,7 +4,7 @@ import { useAi, useJob } from '../../app/hooks'
 import { useSettings } from '../../app/queries'
 import { JobStatus } from '../../components/JobStatus'
 import { Button, TextField } from '../../components/ui'
-import { VideoTable } from '../../components/VideoTable'
+import { VideoList } from '../../components/VideoList'
 import { languageName } from '../../core/ai/prompt'
 import { translateSearch } from '../../core/ai/tasks'
 import { backend } from '../../core/backend'
@@ -38,22 +38,24 @@ export function LanguageTab() {
   const ready = subject.trim() !== '' && isCode(first) && isCode(second)
   return (
     <div className="flex flex-col gap-5">
-      <p>{t('topics.languageText')}</p>
       <div className="grid max-w-3xl grid-cols-2 gap-4">
         <TextField
           className="col-span-2"
           maxLength={200}
           label={t('topics.subject')}
+          placeholder={t('library.placeholder')}
           value={subject}
           onChange={(event) => setSubject(event.target.value)}
         />
         <TextField
           label={t('topics.firstLanguage')}
+          help={t('library.languageHelp')}
           value={first}
           onChange={(event) => setFirst(event.target.value)}
         />
         <TextField
           label={t('topics.secondLanguage')}
+          help={t('library.languageHelp')}
           value={second}
           onChange={(event) => setSecond(event.target.value)}
         />
@@ -86,7 +88,7 @@ export function LanguageTab() {
               <h2 className="mb-3 font-semibold">
                 {languageName(language)}: {t('library.found', { count: rows.length })}
               </h2>
-              <VideoTable rows={rows} />
+              <VideoList rows={rows} />
             </section>
           ))}
         </div>

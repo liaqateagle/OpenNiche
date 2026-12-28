@@ -16,7 +16,7 @@ OpenNiche works without AI: you can search, filter, save and plan. An AI adds su
 1. Open **Settings → AI** and choose a provider.
 2. Paste its key and press **Connect**.
 3. Choose a model from the list and press **Use this model**.
-4. Under **Try your AI**, press **Run the test**. It uses made-up videos and shows if the model can do the work.
+4. Under **Does it work well?**, press **Test it**. It uses made-up videos and shows if the model can do the work.
 
 Prices and free limits change. Check them on the provider's website.
 

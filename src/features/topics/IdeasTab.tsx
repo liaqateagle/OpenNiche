@@ -24,10 +24,11 @@ export function IdeasTab() {
   const { rows } = useKnownRows([...new Set(results.flatMap((result) => result.videos))])
   return (
     <div className="flex max-w-3xl flex-col gap-5">
-      <p>{t('topics.ideasText')}</p>
       <TextArea
         rows={6}
         label={t('topics.ideas')}
+        placeholder={t('topics.ideasExample')}
+        hint={t('topics.ideasHint')}
         value={text}
         onChange={(event) => setText(event.target.value)}
       />
@@ -41,11 +42,12 @@ export function IdeasTab() {
       {check.isError && <ErrorText error={check.error} />}
       <ul className="flex flex-col gap-4">
         {results.map(({ idea, videos }) => (
-          <li key={idea} className="border-line bg-surface rounded-lg border p-4">
+          <li key={idea} className="border-line bg-surface shadow-lift rounded-2xl border p-5">
             <div className="mb-3 flex items-start justify-between gap-4">
-              <h2 className="font-semibold">{idea}</h2>
+              <h2 className="text-lg font-semibold">{idea}</h2>
               <Button
                 look="secondary"
+                size="small"
                 className="shrink-0"
                 onClick={() =>
                   void navigate('/library/search', { state: { search: { query: idea } } })

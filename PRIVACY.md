@@ -4,7 +4,7 @@ OpenNiche runs on your computer. The project has no server, no accounts, no ads 
 
 ## What is stored on your computer
 
-- **Your research and settings**, in the app's data folder. Settings → Data shows where it is.
+- **Your research and settings**, in the app's data folder. Settings → My data shows where it is.
 - **Details loaded from YouTube**, such as video titles and view counts, in the same folder.
 - **Your keys**, in your system's password store: Windows Credential Manager, macOS Keychain or the Linux Secret Service. If you choose "only until I close the app", a key stays only in memory. Backups never contain keys or YouTube data. YouTube data is deleted after 30 days if it is not loaded again.
 
@@ -21,7 +21,7 @@ The browser extension sends only the ID or handle of the page you choose, and on
 
 ## Deleting your data
 
-Settings → Data → **Delete everything** removes your research, settings and keys from this computer. It does not remove backups that you saved yourself, or what YouTube or an AI provider keeps. You can delete a key itself in the Google Cloud console or on the AI provider's website.
+Settings → My data → **Delete everything** removes your research, settings and keys from this computer. It does not remove backups that you saved yourself, or what YouTube or an AI provider keeps. You can delete a key itself in the Google Cloud console or on the AI provider's website.
 
 ## Changes
 

@@ -43,7 +43,7 @@ export function SentItems() {
     <section
       role="alertdialog"
       aria-label={t('sent.title')}
-      className="border-accent bg-surface fixed end-6 bottom-6 z-20 flex max-w-sm flex-col gap-3 rounded-lg border p-5 shadow-lg"
+      className="border-accent bg-surface fixed end-6 bottom-6 z-20 flex max-w-sm flex-col gap-3 shadow-lift rounded-2xl border p-6"
     >
       <h2 className="font-semibold">{t('sent.title')}</h2>
       <p>{t(`sent.${item.kind}`)}</p>

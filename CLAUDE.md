@@ -38,3 +38,16 @@ Desktop app (Tauri 2, React, SQLite) for YouTube niche and topic research. Users
 - Released migrations are never edited. Add a new file in `src-tauri/migrations/` and list it in `db.rs`.
 - Derived numbers are **Analytics**: off by default, only in `src/core/analytics/`, labelled as OpenNiche estimates. Never say YouTube approved them.
 - Tauri permissions list only what the app uses.
+
+## Design rules
+
+The users are normal people, many of them reading English as a second language. The owner rejected the first design because nobody could tell which button does what.
+
+- One primary button for each screen: the next thing to do. Everything else is `secondary`, `quiet`, or inside `More`.
+- Every page starts with `PageHeader`: what the page is for, in one sentence, and short steps for new users.
+- Show actions only when they can be used. Ticking videos opens `SelectionBar`; do not show rows of disabled buttons.
+- Plain words, no terms from the code: "searches left", not "quota"; "videos behind this", not "evidence"; "I like it", not "shortlist". Explain a needed word with `Hint` and in `HelpPage`.
+- A button says what happens: "Find videos", "Give me 10 ideas". Say what it costs next to it.
+- Long tasks are steps, one on the screen at a time.
+- An empty page explains what will be there and offers the way to fill it.
+- Section colours belong to icons and call-out boxes. Use `demo.html`, `demo.html?new` and `demo.html?setup` to look at every state, in light and dark.

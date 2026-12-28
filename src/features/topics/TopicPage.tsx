@@ -1,12 +1,14 @@
+import { CalendarDays } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, Navigate, useNavigate, useParams } from 'react-router'
+import { Navigate, useNavigate, useParams } from 'react-router'
 import { useKnownRows, useRecord, useRecords } from '../../app/hooks'
 import { useAction } from '../../app/queries'
 import { ConfirmButton } from '../../components/ConfirmButton'
+import { PageHeader } from '../../components/PageHeader'
 import { SaveFile } from '../../components/SaveFile'
 import { ErrorState, ErrorText, Loading, SuccessText } from '../../components/states'
-import { Button, Card, PageTitle, Select, TextArea, TextField } from '../../components/ui'
+import { Button, Card, More, Select, TextArea, TextField } from '../../components/ui'
 import { Evidence } from '../../components/VideoTable'
 import { topicsToMarkdown } from '../../core/export'
 import {
@@ -100,106 +102,142 @@ function TopicView({ topic }: { topic: Topic }) {
   )
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <Link to="/topics/board" className="text-muted hover:underline">
-          {t('nav.topics')}
-        </Link>
-        <PageTitle>{topic.title}</PageTitle>
+      <PageHeader
+        section="idea"
+        title={topic.title}
+        intro={topic.angle}
+        back={{ to: '/topics/board', text: t('nav.topics') }}
+      />
+      <div className="bg-plan text-on-plan -mt-2 flex flex-wrap items-center gap-4 rounded-2xl p-5">
+        <CalendarDays aria-hidden className="size-8 shrink-0" />
+        <p className="min-w-60 flex-1 font-medium">{t('topics.nextText')}</p>
+        <Button disabled={plan.isPending} onClick={() => plan.mutate()}>
+          {t('topics.plan')}
+        </Button>
       </div>
-      <form
-        className="border-line bg-surface flex flex-col gap-4 rounded-lg border p-5"
-        onSubmit={(event) => {
-          event.preventDefault()
-          save.mutate()
-        }}
-      >
-        <TextField
-          required
-          maxLength={300}
-          label={t('topics.title')}
-          value={form.title}
-          onChange={(event) => change({ title: event.target.value })}
-        />
-        <div className="grid grid-cols-3 gap-4">
-          <Select
-            label={t('topics.state')}
-            value={form.status}
-            onChange={(event) => change({ status: event.target.value })}
-            options={topicStatuses.map((name) => [name, t(`topics.status.${name}`)])}
-          />
-          <Select
-            label={t('topics.filterNiche')}
-            value={form.niche_id}
-            onChange={(event) => change({ niche_id: event.target.value })}
-            options={[
-              ['', t('topics.noNiche')],
-              ...niches.map((niche) => [niche.id, niche.name] as const),
-            ]}
-          />
-          <Select
-            label={t('topics.effort')}
-            value={form.effort}
-            onChange={(event) => change({ effort: event.target.value as typeof form.effort })}
-            options={[
-              ['', t('state.unknown')],
-              ...(['low', 'medium', 'high'] as const).map(
-                (name) => [name, t(`topics.efforts.${name}`)] as const,
-              ),
-            ]}
-          />
+      <Card title={t('topics.about')}>
+        <div className="flex flex-col gap-5">
+          <dl className="flex flex-col gap-4">
+            {(
+              [
+                [t('topics.question'), topic.details.question],
+                [t('topics.hook'), topic.hook],
+                [t('topics.outlineShort'), topic.outline],
+                [t('topics.difference'), topic.details.difference],
+                [t('topics.keywords'), topic.details.keywords.join(', ')],
+                [
+                  t('topics.effort'),
+                  topic.details.effort && t(`topics.efforts.${topic.details.effort}`),
+                ],
+                [t('common.notes'), topic.notes],
+              ] as const
+            )
+              .filter(([, value]) => value)
+              .map(([label, value]) => (
+                <div key={label}>
+                  <dt className="font-semibold">{label}</dt>
+                  <dd className="whitespace-pre-line">{value}</dd>
+                </div>
+              ))}
+          </dl>
+          {topic.source === 'ai' && <AiLabel />}
+          <More label={t('topics.edit')} open={topic.source === 'user' && !topic.angle}>
+            <form
+              className="flex flex-col gap-4"
+              onSubmit={(event) => {
+                event.preventDefault()
+                save.mutate()
+              }}
+            >
+              <TextField
+                required
+                maxLength={300}
+                label={t('topics.title')}
+                value={form.title}
+                onChange={(event) => change({ title: event.target.value })}
+              />
+              <div className="grid grid-cols-3 gap-4">
+                <Select
+                  label={t('topics.state')}
+                  value={form.status}
+                  onChange={(event) => change({ status: event.target.value })}
+                  options={topicStatuses.map((name) => [name, t(`topics.status.${name}`)])}
+                />
+                <Select
+                  label={t('topics.filterNiche')}
+                  value={form.niche_id}
+                  onChange={(event) => change({ niche_id: event.target.value })}
+                  options={[
+                    ['', t('topics.noNiche')],
+                    ...niches.map((niche) => [niche.id, niche.name] as const),
+                  ]}
+                />
+                <Select
+                  label={t('topics.effort')}
+                  value={form.effort}
+                  onChange={(event) => change({ effort: event.target.value as typeof form.effort })}
+                  options={[
+                    ['', t('state.unknown')],
+                    ...(['low', 'medium', 'high'] as const).map(
+                      (name) => [name, t(`topics.efforts.${name}`)] as const,
+                    ),
+                  ]}
+                />
+              </div>
+              {area('angle')}
+              {area('question')}
+              {area('hook')}
+              {area('outline', 6)}
+              {area('difference')}
+              <TextField
+                label={t('topics.keywords')}
+                hint={t('library.commas')}
+                value={form.keywords}
+                onChange={(event) => change({ keywords: event.target.value })}
+              />
+              <TextField
+                label={t('library.labels')}
+                hint={t('library.commas')}
+                value={form.labels}
+                onChange={(event) => change({ labels: event.target.value })}
+              />
+              <TextArea
+                label={t('common.notes')}
+                value={form.notes}
+                onChange={(event) => change({ notes: event.target.value })}
+              />
+              {[save, plan, remove].map(
+                (action, index) => action.isError && <ErrorText key={index} error={action.error} />,
+              )}
+              <div className="flex flex-wrap items-center gap-3">
+                <Button type="submit" disabled={save.isPending}>
+                  {t('common.save')}
+                </Button>
+                {save.isSuccess && <SuccessText>{t('common.saved')}</SuccessText>}
+              </div>
+            </form>
+          </More>
         </div>
-        {area('angle')}
-        {area('question')}
-        {area('hook')}
-        {area('outline', 6)}
-        {area('difference')}
-        <TextField
-          label={t('topics.keywords')}
-          hint={t('library.commas')}
-          value={form.keywords}
-          onChange={(event) => change({ keywords: event.target.value })}
-        />
-        <TextField
-          label={t('library.labels')}
-          hint={t('library.commas')}
-          value={form.labels}
-          onChange={(event) => change({ labels: event.target.value })}
-        />
-        <TextArea
-          label={t('common.notes')}
-          value={form.notes}
-          onChange={(event) => change({ notes: event.target.value })}
-        />
-        {topic.source === 'ai' && <AiLabel />}
-        {[save, plan, remove].map(
-          (action, index) => action.isError && <ErrorText key={index} error={action.error} />,
-        )}
-        <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" disabled={save.isPending}>
-            {t('common.save')}
-          </Button>
-          <Button look="secondary" disabled={plan.isPending} onClick={() => plan.mutate()}>
-            {t('topics.plan')}
-          </Button>
-          <SaveFile
-            name={topic.title}
-            kind="md"
-            content={() => topicsToMarkdown([topic], new Date())}
-          >
-            {t('common.exportMd')}
-          </SaveFile>
-          <ConfirmButton
-            danger
-            label={t('common.delete')}
-            question={t('topics.deleteAsk')}
-            onConfirm={() => remove.mutate()}
-          />
-          {save.isSuccess && <SuccessText>{t('common.saved')}</SuccessText>}
-        </div>
-      </form>
-      <Card title={t('common.evidence')}>
+      </Card>
+      <Card title={t('common.evidence')} intro={t('topics.evidenceText')}>
         <Evidence ids={topic.evidence} rows={rows} />
       </Card>
+      <footer className="flex items-center gap-2">
+        <SaveFile
+          name={topic.title}
+          kind="md"
+          content={() => topicsToMarkdown([topic], new Date())}
+        >
+          {t('common.exportMd')}
+        </SaveFile>
+        <ConfirmButton
+          danger
+          size="small"
+          label={t('topics.delete')}
+          question={t('topics.deleteAsk')}
+          onConfirm={() => remove.mutate()}
+        />
+      </footer>
     </div>
   )
 }

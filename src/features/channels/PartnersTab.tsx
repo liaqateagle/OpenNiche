@@ -42,9 +42,8 @@ export function PartnersTab() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Card title={t('channels.tabs.partners')}>
+      <Card title={t('channels.partnersTitle')} intro={t('channels.partnersText')}>
         <div className="flex flex-col gap-4">
-          <p>{t('channels.partnersText')}</p>
           <TextField
             className="max-w-56"
             type="number"
@@ -68,8 +67,7 @@ export function PartnersTab() {
         </div>
       </Card>
       {often.length > 0 && (
-        <Card title={t('channels.seen')}>
-          <p className="text-muted mb-3">{t('channels.seenText')}</p>
+        <Card title={t('channels.seen')} intro={t('channels.seenText')}>
           <List
             items={often.map(([id, { title, times }]) => (
               <span key={id}>

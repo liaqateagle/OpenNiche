@@ -48,44 +48,69 @@ beforeEach(() => {
 })
 afterEach(stopFakeBackend)
 
-describe('library', () => {
-  it('searches, filters, saves and finds the item again', async () => {
+const queryField = () => screen.findByLabelText('What are you looking for?')
+
+describe('searching and saving', () => {
+  it('searches, narrows the results, saves and finds the video again', async () => {
     const user = open('#/library/search')
-    await user.type(await screen.findByLabelText('Search for'), 'history')
-    expect(await screen.findByText(/Uses 1 of your 97 searches left/)).toBeVisible()
+    await user.type(await queryField(), 'history')
+    expect(await screen.findByText('Uses 1 of your 97 free searches today.')).toBeVisible()
     await user.click(await button('Search'))
-    expect(await screen.findByText('30 videos found')).toBeVisible()
+    expect(await screen.findByRole('heading', { name: '30 videos' })).toBeVisible()
 
-    await user.click(screen.getByText('Filters on the results'))
+    await user.click(screen.getByText('Narrow the results'))
     await user.type(screen.getByLabelText('Views from'), '500000')
-    expect(await screen.findByText('30 videos found → 1 after views')).toBeVisible()
+    expect(await screen.findByRole('heading', { name: '1 of 30 videos' })).toBeVisible()
+    expect(screen.getByText('30 videos → 1 after views')).toBeVisible()
 
-    await user.click(screen.getByRole('checkbox', { name: 'Select all' }))
-    await user.click(await button('Save to library'))
+    const title = videos[6]?.title ?? ''
+    await user.click(await button(`Save ${title}`))
     await waitFor(() => expect(fake.tables.saved_items).toHaveLength(1))
 
-    await user.click(screen.getByRole('link', { name: 'Saved' }))
-    expect(await screen.findByText(videos[6]?.title ?? '')).toBeVisible()
-    // Without Analytics there are no estimates anywhere.
-    expect(screen.queryByText('Compare with the channel')).toBeNull()
+    await user.click(screen.getByRole('link', { name: 'Saved videos' }))
+    expect(await screen.findByRole('link', { name: title })).toBeVisible()
+  })
+
+  it('starts from an example, so nobody faces an empty page', async () => {
+    const user = open('#/library/search')
+    await user.click(await button('learn drawing'))
+    expect(await screen.findByRole('heading', { name: '30 videos' })).toBeVisible()
+    expect(await queryField()).toHaveValue('learn drawing')
+  })
+
+  it('shows actions only for ticked videos', async () => {
+    const user = open('#/library/search')
+    await user.click(await button('learn drawing'))
+    const tick = await screen.findByRole('checkbox', { name: `Select ${videos[0]?.title}` })
+    expect(screen.queryByRole('region', { name: /ticked videos/ })).toBeNull()
+    await user.click(tick)
+    const bar = await screen.findByRole('region', { name: /ticked videos/ })
+    await user.click(within(bar).getByRole('button', { name: 'Save' }))
+    expect(await within(bar).findByText(/1 video saved/)).toBeVisible()
+    await user.click(within(bar).getByRole('button', { name: 'Untick all' }))
+    expect(screen.queryByRole('region', { name: /ticked videos/ })).toBeNull()
   })
 
   it('shows estimates only after the user turned them on', async () => {
-    fake.settings.analytics = 'on'
     const user = open('#/library/search')
-    await user.type(await screen.findByLabelText('Search for'), 'history')
-    await user.click(await button('Search'))
-    await user.click(await button('Compare'))
-    await user.click(await button('Compared with usual'))
-    const first = screen.getAllByRole('row')[1]
+    await user.click(await button('learn drawing'))
+    expect(await screen.findByRole('link', { name: 'Turn on estimates' })).toBeVisible()
+    expect(screen.queryByText('Which videos did unusually well?')).toBeNull()
+
+    fake.settings.analytics = 'on'
+    await user.click(await button('Keep this search'))
+    await user.click(await button('Check these videos'))
+    await user.selectOptions(await screen.findByLabelText('Sort by'), 'multiplier')
+    const first = (await screen.findAllByRole('listitem')).find((item) =>
+      within(item).queryByText(/the usual views/),
+    )
     expect(first).toHaveTextContent(videos[6]?.title ?? '')
-    expect(first).toHaveTextContent('×')
   })
 
-  it('sorts unknown numbers last', async () => {
+  it('sorts unknown numbers last in the table', async () => {
     const user = open('#/library/search')
-    await user.type(await screen.findByLabelText('Search for'), 'history')
-    await user.click(await button('Search'))
+    await user.click(await button('learn drawing'))
+    await user.click(await button('Numbers'))
     for (let round = 0; round < 2; round++) {
       await user.click(await button('Views'))
       expect(screen.getAllByRole('row').at(-1)).toHaveTextContent('Unknown')
@@ -108,9 +133,11 @@ describe('research', () => {
 
   it('goes from an interest to a saved topic and a plan', async () => {
     const user = open('#/niches')
-    await user.click(await button('New research'))
-    await user.type(screen.getByLabelText('Interest'), 'history for beginners')
-    await user.click(await button('Continue'))
+    await user.type(
+      await screen.findByLabelText('What do you like, or know a lot about?'),
+      'history for beginners',
+    )
+    await user.click(await button('Next: choose searches'))
 
     answers({
       expand_searches: {
@@ -136,24 +163,25 @@ describe('research', () => {
         ],
       },
     })
-    await user.click(await button('Suggest searches with AI'))
+    await user.click(await button('Suggest searches'))
     expect(await screen.findByLabelText('Search 2')).toHaveValue('castle life')
-    await user.click(await button('Run these searches'))
-    expect(await screen.findByText('30 videos collected')).toBeVisible()
-    await user.click(await button('Find niches with AI'))
+    await user.click(await button('Find videos'))
+    expect(await screen.findByRole('heading', { name: 'We found 30 videos' })).toBeVisible()
+    await user.click(await button('Find my niches'))
     await user.click(await screen.findByRole('link', { name: 'Old kitchens' }))
 
     // The invented reference is gone.
     expect(fake.tables.niches?.[0]?.evidence).toEqual(ids.slice(0, 2))
-    await user.click(await button('Find topics'))
-    await user.click(await button('Find topics with AI'))
-    await user.click(await button('Save selected topics'))
+    await user.click(await button('Get video ideas'))
+    await user.click(await button('Give me 10 ideas'))
+    await user.click(await button('Save the ticked ideas'))
     await waitFor(() => expect(fake.tables.topics).toHaveLength(1))
 
-    await user.click(screen.getByRole('link', { name: 'Board' }))
+    await user.click(await button('Go to My ideas'))
     await user.click(await screen.findByRole('link', { name: 'One night with a baker' }))
     await user.click(await button('Plan this video'))
-    expect(await screen.findByLabelText('Outline, one step per line')).toHaveValue('Night\nMorning')
+    await user.click(await button(/2. Plan/))
+    expect(await screen.findByLabelText('Steps of the video')).toHaveValue('Night\nMorning')
   })
 
   it('keeps the other searches when one fails', async () => {
@@ -181,20 +209,20 @@ describe('research', () => {
         channels: [],
       }
     }
-    await user.click(await button('Run these searches'))
-    expect(await screen.findByText('"bad" did not work:')).toBeVisible()
-    expect(await screen.findByText('3 videos collected')).toBeVisible()
-    expect(screen.getByText(/not enough data/)).toBeVisible()
-    expect(await button('Find niches with AI')).toBeDisabled()
+    await user.click(await button('Find videos'))
+    expect(await screen.findByText('The search "bad" did not work:')).toBeVisible()
+    await user.click(await button('Continue with 3 videos'))
+    expect(await screen.findByText(/not enough to find good niches/)).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Find my niches' })).toBeNull()
   })
 
   it('shows what an AI provider receives before the first run', async () => {
     fake.settings['ai_notice.groq'] = 'new'
     fake.tables.topics = []
     const user = open('#/topics/language')
-    expect(await screen.findByText('What groq will receive')).toBeVisible()
+    expect(await screen.findByText(/what groq will see/)).toBeVisible()
     expect(screen.queryByRole('button', { name: /Translate/ })).toBeNull()
-    await user.click(await button('I understand, continue'))
+    await user.click(await button('OK, continue'))
     expect(await button(/Translate/)).toBeVisible()
   })
 })
@@ -203,28 +231,28 @@ describe('topics', () => {
   it('moves a topic with the keyboard control', async () => {
     fake.tables.topics = []
     const user = open('#/topics/board')
-    await user.type(await screen.findByLabelText('Title'), 'Castle stairs')
-    await user.click(await button('Add a topic'))
+    await user.type(await screen.findByLabelText('Have an idea? Write it down'), 'Castle stairs')
+    await user.click(await button('Add'))
     await user.selectOptions(await screen.findByLabelText('Status of Castle stairs'), 'ready')
-    const column = await screen.findByRole('region', { name: 'Ready' })
+    const column = await screen.findByRole('region', { name: 'Ready to film' })
     expect(await within(column).findByText('Castle stairs')).toBeVisible()
   })
 
   it('never claims that nobody made an idea', async () => {
     const user = open('#/topics/ideas')
-    await user.type(await screen.findByLabelText(/Your ideas/), 'Zebra{enter}Viking dinner')
-    await user.click(await button('Check'))
-    expect(await screen.findByText(/None in your library. That does not mean/)).toBeVisible()
+    await user.type(await screen.findByLabelText('Your ideas'), 'Zebra{enter}Viking dinner')
+    await user.click(await button('Check my ideas'))
+    expect(await screen.findByText(/That does not mean nobody made it/)).toBeVisible()
     expect((await screen.findAllByText(/A Viking Dinner/))[0]).toBeVisible()
   })
 
   it('collects viewer questions from comments', async () => {
     answers({ viewer_questions: { questions: [{ question: 'How long?', evidence: ['c1'] }] } })
     const user = open('#/topics/questions')
-    await user.type(await screen.findByLabelText(/Video links/), ids[0] ?? '')
-    await user.click(await button('Read comments'))
-    await user.click(await button('Find questions with AI'))
-    await user.click(await button('Save as topic'))
+    await user.type(await screen.findByLabelText('Links of YouTube videos'), ids[0] ?? '')
+    await user.click(await button('Read the comments'))
+    await user.click(await button('Find the questions'))
+    await user.click(await button('Save as my idea'))
     await waitFor(() => expect(fake.tables.topics?.[0]?.evidence).toEqual([ids[0]]))
   })
 })
@@ -235,8 +263,8 @@ describe('channels and planner', () => {
     const user = open(`#/channels/${id}`)
     await user.click(await button('Follow'))
     await waitFor(() => expect(fake.tables.watchlist).toHaveLength(1))
-    await user.click(await button('Load uploads'))
-    expect(await screen.findByText('Possible advertising in descriptions')).toBeVisible()
+    await user.click(await button('Show its videos'))
+    expect(await screen.findByText('Possible advertising')).toBeVisible()
     const menu = screen.getByRole('navigation', { name: 'Main menu' })
     await user.click(within(menu).getByRole('link', { name: 'Channels' }))
     expect(await screen.findByRole('link', { name: channels[0]?.title })).toBeVisible()
@@ -246,12 +274,18 @@ describe('channels and planner', () => {
     const user = open('#/planner/drafts')
     await user.click(await button('Plan a video'))
     await user.type(await screen.findByLabelText('Title'), 'Castle stairs')
-    await user.type(screen.getByLabelText('Script'), 'Hello friends, today')
+    await user.click(await button('Next: Plan'))
+    await user.click(await button('Next: Script'))
+    await user.type(screen.getByLabelText('What you say'), 'Hello friends, today')
+    await user.click(await button('Next: Check'))
     const greeting = screen.getByText(/not with a greeting/)
-    expect(greeting).toHaveTextContent('Consider')
-    await user.click(await button('Save'))
-    await waitFor(() => expect(fake.tables.drafts?.[0]?.title).toBe('Castle stairs'))
-    await user.click(await button('Export Markdown'))
+    expect(greeting).toHaveTextContent('Look at this')
+    // Nobody has to press a save button.
+    await waitFor(() => expect(fake.tables.drafts?.[0]?.title).toBe('Castle stairs'), {
+      timeout: 3000,
+    })
+    await user.click(screen.getByText('More options'))
+    await user.click(await button('Save as a text file'))
     await waitFor(() => expect(fake.files[0]?.content).toContain('# Castle stairs'))
   })
 

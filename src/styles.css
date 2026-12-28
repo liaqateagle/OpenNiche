@@ -1,37 +1,67 @@
 @import 'tailwindcss';
 
+/* Friendly shapes for headings, easy reading for text. Both are part of the app. */
+@import '@fontsource-variable/bricolage-grotesque/wght.css';
+@import '@fontsource-variable/figtree/wght.css';
+
 :root {
   color-scheme: light;
-  --page: #f7f6f2;
+  --page: #f6f5f0;
   --surface: #ffffff;
-  --hover: #efede6;
-  --selected: #dfece9;
-  --line: #dcd8cd;
-  --ink: #1d2322;
-  --muted: #5a625f;
-  --accent: #0f5c55;
+  --field: #fbfaf7;
+  --hover: #efeee6;
+  --selected: #dcefeb;
+  --line: #e0ddd2;
+  --ink: #16211f;
+  --muted: #55605c;
+  --accent: #0b6b61;
   --on-accent: #ffffff;
   --danger: #a8321f;
+  /* Each part of the app has its own colour, on its icon and nowhere else. */
+  --niche: #d3ede7;
+  --on-niche: #0a5a51;
+  --idea: #fdeab9;
+  --on-idea: #6e4500;
+  --search: #dbe8fc;
+  --on-search: #1b4b8c;
+  --channel: #e9def6;
+  --on-channel: #573588;
+  --plan: #fbddd3;
+  --on-plan: #8d311a;
+  --lift: 0 1px 2px rgb(22 33 31 / 0.05), 0 8px 24px -12px rgb(22 33 31 / 0.18);
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --page: #141817;
-  --surface: #1b211f;
+  --page: #111615;
+  --surface: #1a201e;
+  --field: #141917;
   --hover: #252d2a;
-  --selected: #21403b;
+  --selected: #1d3f3a;
   --line: #333d39;
-  --ink: #e8ebe7;
-  --muted: #a3ada8;
-  --accent: #6fc7ba;
-  --on-accent: #0c211e;
-  --danger: #f08b78;
+  --ink: #ebeeea;
+  --muted: #a7b1ac;
+  --accent: #74cfc1;
+  --on-accent: #0a211d;
+  --danger: #f39a88;
+  --niche: #173d37;
+  --on-niche: #9be0d4;
+  --idea: #45330b;
+  --on-idea: #f7d27c;
+  --search: #1b3354;
+  --on-search: #a9cbfa;
+  --channel: #38264f;
+  --on-channel: #d5bdf3;
+  --plan: #4c2418;
+  --on-plan: #f8b8a4;
+  --lift: 0 1px 2px rgb(0 0 0 / 0.4);
 }
 
 @theme inline {
   --color-*: initial;
   --color-page: var(--page);
   --color-surface: var(--surface);
+  --color-field: var(--field);
   --color-hover: var(--hover);
   --color-selected: var(--selected);
   --color-line: var(--line);
@@ -40,13 +70,39 @@
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
   --color-danger: var(--danger);
-  --font-sans: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --color-niche: var(--niche);
+  --color-on-niche: var(--on-niche);
+  --color-idea: var(--idea);
+  --color-on-idea: var(--on-idea);
+  --color-search: var(--search);
+  --color-on-search: var(--on-search);
+  --color-channel: var(--channel);
+  --color-on-channel: var(--on-channel);
+  --color-plan: var(--plan);
+  --color-on-plan: var(--on-plan);
+  --font-sans: 'Figtree Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Segoe UI', system-ui, sans-serif;
+  --shadow-lift: var(--lift);
 }
 
 body {
   background: var(--page);
   color: var(--ink);
-  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  text-wrap: balance;
+}
+
+button:not(:disabled),
+summary,
+select,
+label:has(input:not(:disabled)) {
+  cursor: pointer;
 }
 
 /* Headings and page areas that only code can focus need no outline. */

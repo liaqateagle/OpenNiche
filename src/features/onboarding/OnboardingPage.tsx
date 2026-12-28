@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAction, useConnections } from '../../app/queries'
+import { Steps } from '../../components/PageHeader'
 import { ErrorState, ErrorText, Loading } from '../../components/states'
 import { Button, Checkbox, ExternalLink } from '../../components/ui'
 import { backend, modelOf, type Settings } from '../../core/backend'
@@ -30,11 +31,27 @@ export function OnboardingPage({ settings }: { settings: Settings }) {
   const next = () => setStep(step + 1)
 
   return (
-    <main className="h-screen overflow-y-auto">
+    <main className="relative h-screen overflow-y-auto">
       <div className="mx-auto flex max-w-2xl flex-col gap-6 px-8 py-10">
-        <p className="text-muted">{t('onboarding.step', { current: step, total: TOTAL })}</p>
+        <div className="flex items-center gap-4">
+          <img src="/icon.svg" alt="" className="size-11" />
+          <div className="flex-1">
+            <p className="text-muted text-sm">
+              {t('onboarding.step', { current: step, total: TOTAL })}
+            </p>
+            <div className="bg-line mt-1.5 h-2 overflow-hidden rounded-full" aria-hidden>
+              <div
+                className="bg-accent h-full rounded-full transition-[width]"
+                style={{ width: `${(step / TOTAL) * 100}%` }}
+              />
+            </div>
+          </div>
+        </div>
         {step === 1 && (
-          <Step title={t('onboarding.welcomeTitle')} text={t('onboarding.welcomeText')} />
+          <Step title={t('onboarding.welcomeTitle')} text={t('onboarding.welcomeText')}>
+            <Steps steps={[t('help.step1'), t('help.step2'), t('help.step3')]} />
+            <p className="text-muted">{t('onboarding.setup')}</p>
+          </Step>
         )}
         {step === 2 && (
           <Step title={t('onboarding.termsTitle')}>
@@ -107,10 +124,10 @@ function Step({ title, text, children }: { title: string; text?: string; childre
   useEffect(() => heading.current?.focus(), [title])
   return (
     <>
-      <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold text-balance outline-none">
+      <h1 ref={heading} tabIndex={-1} className="text-3xl font-bold outline-none">
         {title}
       </h1>
-      {text && <p>{text}</p>}
+      {text && <p className="text-muted text-lg">{text}</p>}
       {children}
     </>
   )

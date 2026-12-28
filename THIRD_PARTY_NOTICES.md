@@ -57,3 +57,10 @@ https://github.com/m1kava/lev-mcp, reviewed at commit `10e2f0e`
     LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
+
+## Fonts
+
+The app includes two fonts under the SIL Open Font License 1.1. The full license texts are in the packages `@fontsource-variable/figtree` and `@fontsource-variable/bricolage-grotesque`, and at https://openfontlicense.org.
+
+- Figtree, © 2022 The Figtree Project Authors, https://github.com/erikdkennedy/figtree
+- Bricolage Grotesque, © The Bricolage Grotesque Project Authors, https://github.com/ateliertriay/bricolage

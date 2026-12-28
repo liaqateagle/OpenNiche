@@ -147,4 +147,15 @@ function draft(id: number, title: string, planned_at: string | null) {
   }
 }
 
+// `demo.html?new` shows what a new user sees after the setup, `?setup` the setup.
+if (location.search) {
+  state.tables = {}
+  state.projectVideos = {}
+}
+if (location.search === '?setup') {
+  state.settings.onboarding = 'pending'
+  state.settings.ai_provider = 'none'
+  state.keys = {}
+}
+
 await import('../src/main')

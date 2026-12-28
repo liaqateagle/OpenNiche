@@ -25,6 +25,8 @@
     "demo": "vite --open /demo.html --port 1421"
   },
   "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^6.0.1",
+    "@fontsource-variable/figtree": "^6.0.0",
     "@tanstack/react-query": "^5.109.0",
     "@tauri-apps/api": "^2.13.0",
     "i18next": "^27.2.17",

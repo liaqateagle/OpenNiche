@@ -36,7 +36,7 @@ All texts are in `src/locales/en.json`. To add a language, open an issue first: 
 
 ## Prompts
 
-Prompts are plain text in `prompts/`. Raise the `version` when you change one, try it with **Settings → AI → Try your AI**, and say in your pull request which models you tested.
+Prompts are plain text in `prompts/`. Raise the `version` when you change one, try it with **Settings → AI → Does it work well?**, and say in your pull request which models you tested.
 
 ## License of your work
 

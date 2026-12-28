@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { BellPlus, RefreshCw, Search as SearchIcon } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router'
 import { useFormat, useJob } from '../../app/hooks'
@@ -7,8 +8,8 @@ import { useKept } from '../../app/memory'
 import { useAction, useQuota, useSettings } from '../../app/queries'
 import { JobStatus } from '../../components/JobStatus'
 import { EmptyState, ErrorText, SuccessText } from '../../components/states'
-import { Button, Checkbox, Info, Select, TextField } from '../../components/ui'
-import { VideoTable } from '../../components/VideoTable'
+import { Button, Checkbox, More, Select, TextField } from '../../components/ui'
+import { VideoList } from '../../components/VideoList'
 import {
   backend,
   type Search,
@@ -19,9 +20,9 @@ import {
 import { applyFilters, noFilters, toRows, type LocalFilters } from '../../core/filters'
 import { records } from '../../core/records'
 import { toList } from '../../core/text'
+import { SelectionBar } from './SelectionBar'
 import { ThumbnailBoard } from './ThumbnailBoard'
 import { useOutliers } from './useOutliers'
-import { VideoActions } from './VideoActions'
 
 export interface SearchForm {
   query: string
@@ -98,6 +99,12 @@ function SearchScreen({ start, given }: { start: SearchForm; given: boolean }) {
   const { rows, steps } = applyFilters(all, local)
   const outliers = useOutliers(rows, selected)
 
+  const go = (part: Partial<SearchForm>) => {
+    const next = { ...form, ...part }
+    change(part)
+    run.mutate({ query: next.query.trim(), filters: toFilters(next), refresh: false })
+  }
+
   if (board) {
     return (
       <ThumbnailBoard
@@ -107,89 +114,146 @@ function SearchScreen({ start, given }: { start: SearchForm; given: boolean }) {
     )
   }
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-7">
       <form
-        className="border-line bg-surface flex flex-col gap-4 rounded-lg border p-5"
+        className="border-line bg-surface shadow-lift flex flex-col gap-4 rounded-2xl border p-6"
         onSubmit={(event) => {
           event.preventDefault()
           if (query) run.mutate(search)
         }}
       >
-        <TextField
-          label={t('library.query')}
-          value={form.query}
-          maxLength={200}
-          onChange={(event) => change({ query: event.target.value })}
-        />
-        <SearchOptions form={form} onChange={change} />
-        <Cost search={search} />
-        <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" disabled={!query || run.isPending}>
+        <div className="flex items-end gap-3">
+          <TextField
+            className="flex-1 text-lg"
+            type="search"
+            label={t('library.query')}
+            placeholder={t('library.placeholder')}
+            value={form.query}
+            maxLength={200}
+            onChange={(event) => change({ query: event.target.value })}
+          />
+          <Button type="submit" icon={SearchIcon} disabled={!query || run.isPending}>
             {t('library.run')}
           </Button>
-          {result && !run.isPending && (
-            <Button
-              look="secondary"
-              disabled={!query}
-              onClick={() => run.mutate({ ...search, refresh: true })}
-            >
-              {t('library.refresh')}
-            </Button>
-          )}
         </div>
+        <Cost search={search} />
+        <More label={t('library.more')}>
+          <SearchOptions form={form} onChange={change} />
+        </More>
         <JobStatus job={run} />
       </form>
 
-      {result && (
+      {!result && !run.isPending && (
+        <section>
+          <h2 className="mb-3 font-semibold">{t('library.tryOne')}</h2>
+          <div className="flex flex-wrap gap-2">
+            {(['a', 'b', 'c', 'd'] as const).map((name) => (
+              <Button
+                key={name}
+                look="secondary"
+                size="small"
+                onClick={() => go({ query: t(`library.example.${name}`) })}
+              >
+                {t(`library.example.${name}`)}
+              </Button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {result && !run.isPending && (
         <>
-          <ResultFilters filters={local} onChange={setLocal} />
-          <div aria-live="polite" className="flex flex-col gap-2">
-            <p>
-              {[
-                t('library.found', { count: all.length }),
-                ...steps.map(({ step, left }) => t(`library.steps.${step}`, { left })),
-              ].join(' → ')}
-            </p>
-            {result.reused && (
-              <p className="text-muted text-sm">
-                {t('library.reused', { date: format.date(result.searchedAt) })}
-              </p>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <h2 aria-live="polite" className="me-auto text-xl font-semibold">
+              {steps.length > 0
+                ? t('library.foundFiltered', { count: all.length, left: rows.length })
+                : t('library.found', { count: all.length })}
+            </h2>
+            {keep.isSuccess ? (
+              <SuccessText>{t('library.searchSaved')}</SuccessText>
+            ) : (
+              <Button
+                look="quiet"
+                size="small"
+                icon={BellPlus}
+                disabled={keep.isPending}
+                onClick={() => keep.mutate(result.searchId)}
+              >
+                {t('library.saveSearch')}
+              </Button>
             )}
-            {result.incomplete && (
-              <div>
-                <p className="font-medium">{t('library.incomplete')}</p>
-                <ErrorText error={{ code: result.incomplete, message: '', retryable: false }} />
-              </div>
+            {result.reused && (
+              <Button
+                look="quiet"
+                size="small"
+                icon={RefreshCw}
+                disabled={!query}
+                onClick={() => run.mutate({ ...search, refresh: true })}
+              >
+                {t('library.refresh')}
+              </Button>
             )}
           </div>
+          {keep.isError && <ErrorText error={keep.error} />}
+          {result.reused && (
+            <p className="text-muted -mt-5 text-sm">
+              {t('library.reused', { date: format.date(result.searchedAt) })}
+            </p>
+          )}
+          {result.incomplete && (
+            <div>
+              <p className="font-medium">{t('library.incomplete')}</p>
+              <ErrorText error={{ code: result.incomplete, message: '', retryable: false }} />
+            </div>
+          )}
+          {all.length > 0 && (
+            <ResultFilters filters={local} onChange={setLocal}>
+              {steps.length > 0 && (
+                <p>
+                  {[
+                    t('library.found', { count: all.length }),
+                    ...steps.map(({ step, left }) => t(`library.steps.${step}`, { left })),
+                  ].join(' → ')}
+                </p>
+              )}
+            </ResultFilters>
+          )}
           {rows.length === 0 ? (
             all.length === 0 ? (
-              <EmptyState title={t('library.noneTitle')} text={t('library.noneText')} />
+              <EmptyState
+                section="search"
+                title={t('library.noneTitle')}
+                text={t('library.noneText')}
+              />
             ) : (
-              <EmptyState title={t('library.filteredTitle')} text={t('library.filteredText')} />
+              <EmptyState
+                section="search"
+                title={t('library.filteredTitle')}
+                text={t('library.filteredText')}
+              >
+                <Button look="secondary" onClick={() => setLocal(noFilters)}>
+                  {t('library.clear')}
+                </Button>
+              </EmptyState>
             )
           ) : (
             <>
-              <VideoActions rows={rows} selected={selected} onBoard={() => setBoard(true)} />
-              <div className="flex items-center gap-3">
-                <Button
-                  look="secondary"
-                  disabled={keep.isPending}
-                  onClick={() => keep.mutate(result.searchId)}
-                >
-                  {t('library.saveSearch')}
-                </Button>
-                {keep.isSuccess && <SuccessText>{t('library.savedDone')}</SuccessText>}
-                {keep.isError && <ErrorText error={keep.error} />}
-              </div>
               {outliers.panel}
-              <VideoTable
+              <VideoList
                 rows={rows}
                 selected={selected}
                 onSelect={setSelected}
                 extra={outliers.columns}
               />
-              <Info label={t('library.infoLabel')}>{t('library.infoText')}</Info>
+              <SelectionBar
+                rows={rows}
+                selected={selected}
+                onClear={() => setSelected(new Set())}
+                onBoard={() => setBoard(true)}
+              />
+              <More label={t('library.infoLabel')}>
+                <p className="text-muted max-w-2xl">{t('library.infoText')}</p>
+              </More>
             </>
           )}
         </>
@@ -257,18 +321,23 @@ export function SearchOptions({
       />
       <TextField
         label={t('library.region')}
+        placeholder="PK"
+        help={t('library.regionHelp')}
         value={form.region}
         maxLength={2}
         onChange={(event) => onChange({ region: event.target.value })}
       />
       <TextField
         label={t('library.language')}
+        placeholder="ur"
+        help={t('library.languageHelp')}
         value={form.language}
         maxLength={10}
         onChange={(event) => onChange({ language: event.target.value })}
       />
       <Select
         label={t('library.pages')}
+        help={t('library.pagesHint')}
         value={form.pages}
         onChange={(event) => onChange({ pages: Number(event.target.value) })}
         options={[1, 2, 3, 4, 5].map((pages) => [pages, String(pages)])}
@@ -297,11 +366,10 @@ function Cost({ search }: { search: Search }) {
       {searches === 0
         ? t('library.costFree')
         : t('library.cost', {
-            searches,
+            count: searches,
             units,
             left: Math.max(0, quota.searchLimit - quota.searches),
-          })}{' '}
-      {t('library.pagesHint')}
+          })}
     </p>
   )
 }
@@ -309,9 +377,12 @@ function Cost({ search }: { search: Search }) {
 function ResultFilters({
   filters,
   onChange,
+  children,
 }: {
   filters: LocalFilters
   onChange: (filters: LocalFilters) => void
+  /** Which filter removed how many. */
+  children: ReactNode
 }) {
   const { t } = useTranslation()
   const number = (name: 'minViews' | 'maxViews' | 'minSubscribers' | 'maxSubscribers') => (
@@ -326,9 +397,9 @@ function ResultFilters({
     />
   )
   return (
-    <details className="border-line bg-surface rounded-lg border p-5">
-      <summary className="cursor-pointer font-semibold">{t('library.filters')}</summary>
-      <div className="mt-4 flex flex-col gap-4">
+    <More label={t('library.filters')}>
+      <div className="border-line bg-surface shadow-lift flex flex-col gap-4 rounded-2xl border p-6">
+        {children}
         <p className="text-muted text-sm">{t('library.filtersNote')}</p>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-4">
           {number('minViews')}
@@ -367,6 +438,6 @@ function ResultFilters({
           onChange={(event) => onChange({ ...filters, noLive: event.target.checked })}
         />
       </div>
-    </details>
+    </More>
   )
 }

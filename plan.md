@@ -860,6 +860,7 @@ Do 13.1–13.4 in a small form before v0.1, then complete them before v1.0.
 - [x] Unit, database, UI and full-flow tests using fake services
 - [x] 10,000 saved videos load in about half a second in a test build
 - [x] Automatic accessibility scan of 20 screens, light and dark
+- [x] Redesign for people without technical knowledge, after the owner's first test: one main button for each screen, guided steps, plain words, a Help page. The rules are in `CLAUDE.md`
 - [ ] A person tests with keyboard only, a screen reader and 200% zoom
 - [x] Right-to-left layout checked with English text
 - [ ] Urdu texts, and a check by an Urdu reader

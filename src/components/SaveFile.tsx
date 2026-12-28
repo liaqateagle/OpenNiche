@@ -1,3 +1,4 @@
+import { Download } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAction } from '../app/queries'
@@ -24,7 +25,13 @@ export function SaveFile({
   const save = useAction(() => backend.saveFile(name, kind, content()))
   return (
     <span className="inline-flex items-center gap-3">
-      <Button look="secondary" disabled={disabled || save.isPending} onClick={() => save.mutate()}>
+      <Button
+        look="quiet"
+        size="small"
+        icon={Download}
+        disabled={disabled || save.isPending}
+        onClick={() => save.mutate()}
+      >
         {children}
       </Button>
       {save.data === true && <SuccessText>{t('common.saved')}</SuccessText>}

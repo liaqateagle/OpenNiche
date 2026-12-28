@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
+import { Bookmark } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useLocation } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { toAiVideo, useAi, useJob, useKnownRows, useRecords } from '../../app/hooks'
 import { useAction } from '../../app/queries'
 import { ErrorText, SuccessText } from '../../components/states'
-import { Button, Card, Select, TextField } from '../../components/ui'
+import { Button, Choice, More, Select, TextField } from '../../components/ui'
 import { Evidence } from '../../components/VideoTable'
 import { findTopics, type TopicRequest } from '../../core/ai/tasks'
 import { backend } from '../../core/backend'
@@ -25,6 +26,7 @@ interface Start {
 export function FindTab() {
   const { t } = useTranslation()
   const start = (useLocation().state ?? {}) as Start
+  const navigate = useNavigate()
   const niches = useRecords('niches').data ?? []
   const projects = useRecords('projects').data ?? []
   const saved = useRecords('topics').data ?? []
@@ -112,40 +114,48 @@ export function FindTab() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Card title={t('topics.tabs.find')}>
-        <div className="flex flex-col gap-4">
-          <div className="grid grid-cols-3 gap-4">
+      <div className="border-line bg-surface shadow-lift flex flex-col gap-6 rounded-2xl border p-7">
+        <Choice
+          label={t('topics.from')}
+          name="from"
+          value={from}
+          onChange={setFrom}
+          options={[
+            { value: 'niche', title: t('topics.fromNiche'), text: t('topics.fromNicheText') },
+            { value: 'keyword', title: t('topics.fromKeyword'), text: t('topics.keywordNote') },
+          ]}
+        />
+        {from === 'niche' ? (
+          niches.length === 0 ? (
+            <p>
+              {t('topics.noNiches')}{' '}
+              <Link to="/niches" className="text-accent font-medium underline underline-offset-3">
+                {t('nav.niches')}
+              </Link>
+            </p>
+          ) : (
             <Select
-              label={t('topics.from')}
-              value={from}
-              onChange={(event) => setFrom(event.target.value)}
+              label={t('topics.whichNiche')}
+              value={nicheId}
+              onChange={(event) => setNicheId(event.target.value)}
               options={[
-                ['niche', t('topics.fromNiche')],
-                ['keyword', t('topics.fromKeyword')],
+                ['', t('topics.chooseNiche')],
+                ...niches
+                  .filter((n) => n.status !== 'rejected')
+                  .map((n) => [n.id, n.name] as const),
               ]}
             />
-            {from === 'niche' ? (
-              <Select
-                className="col-span-2"
-                label={t('topics.filterNiche')}
-                value={nicheId}
-                onChange={(event) => setNicheId(event.target.value)}
-                options={[
-                  ['', t('library.chooseNiche')],
-                  ...niches
-                    .filter((n) => n.status !== 'rejected')
-                    .map((n) => [n.id, n.name] as const),
-                ]}
-              />
-            ) : (
-              <TextField
-                className="col-span-2"
-                label={t('topics.keyword')}
-                hint={t('topics.keywordNote')}
-                value={keyword}
-                onChange={(event) => setKeyword(event.target.value)}
-              />
-            )}
+          )
+        ) : (
+          <TextField
+            label={t('topics.keyword')}
+            placeholder={t('library.placeholder')}
+            value={keyword}
+            onChange={(event) => setKeyword(event.target.value)}
+          />
+        )}
+        <More label={t('library.more')}>
+          <div className="grid grid-cols-2 gap-4">
             <Select
               label={t('topics.count')}
               value={count}
@@ -174,30 +184,42 @@ export function FindTab() {
                 t(`topics.timings.${name}`),
               ])}
             />
+            <TextField
+              label={t('topics.format')}
+              placeholder={t('topics.formatHint')}
+              value={format}
+              onChange={(event) => setFormat(event.target.value)}
+            />
           </div>
-          <TextField
-            label={t('topics.format')}
-            hint={t('topics.formatHint')}
-            value={format}
-            onChange={(event) => setFormat(event.target.value)}
-          />
-          {from === 'niche' && !niche ? (
-            <p className="text-muted">{t('topics.chooseNiche')}</p>
-          ) : (
-            <p className="text-muted">
-              {t('topics.using', { count: rows.length })}{' '}
-              {rows.length < MIN_VIDEOS && t('topics.tooFew')}
+        </More>
+        <div className="flex flex-col gap-2">
+          <AiButton job={find} onRun={() => find.mutate()} disabled={rows.length < MIN_VIDEOS}>
+            {t('topics.find', { count })}
+          </AiButton>
+          {(niche || keyword.trim()) && (
+            <p className="text-muted text-sm">
+              {rows.length < MIN_VIDEOS
+                ? t('topics.tooFew')
+                : t('topics.using', { count: rows.length })}
             </p>
           )}
-          <AiButton job={find} onRun={() => find.mutate()} disabled={rows.length < MIN_VIDEOS}>
-            {t('topics.find')}
-          </AiButton>
         </div>
-      </Card>
+      </div>
 
-      {keep.isSuccess && topics.length === 0 && <SuccessText>{t('common.saved')}</SuccessText>}
+      {keep.isSuccess && topics.length === 0 && (
+        <div className="flex flex-wrap items-center gap-4">
+          <SuccessText>{t('topics.kept')}</SuccessText>
+          <Button look="secondary" onClick={() => void navigate('/topics/board')}>
+            {t('topics.toBoard')}
+          </Button>
+        </div>
+      )}
       {topics.length > 0 && !find.isPending && (
         <section className="flex flex-col gap-4">
+          <div>
+            <h2 className="text-2xl font-semibold">{t('topics.resultTitle')}</h2>
+            <p className="text-muted">{t('topics.resultText')}</p>
+          </div>
           <AiLabel coverage={find.data?.coverage} />
           <ul className="flex flex-col gap-4">
             {topics.map((topic, index) => {
@@ -206,11 +228,14 @@ export function FindTab() {
                 ...rows.map(({ video }) => video.title),
               ])[0]
               return (
-                <li key={index} className="border-line bg-surface rounded-lg border p-5">
+                <li
+                  key={index}
+                  className="border-line bg-surface shadow-lift has-checked:border-accent rounded-2xl border-2 p-5"
+                >
                   <label className="flex items-start gap-3">
                     <input
                       type="checkbox"
-                      className="accent-accent mt-1.5"
+                      className="accent-accent mt-1 size-5 shrink-0"
                       aria-label={t('topics.keepOne', { title: topic.title })}
                       checked={selected.has(index)}
                       onChange={(event) => {
@@ -220,47 +245,52 @@ export function FindTab() {
                         setSelected(next)
                       }}
                     />
-                    <span className="font-semibold">{topic.title}</span>
+                    <span className="font-display text-lg leading-snug font-semibold">
+                      {topic.title}
+                    </span>
                   </label>
                   {similar && (
                     <p className="text-danger mt-1">{t('topics.similar', { title: similar })}</p>
                   )}
-                  <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
-                    {(
-                      [
-                        ['angle', topic.angle],
-                        ['question', topic.question],
-                        ['hook', topic.hook],
-                        ['difference', topic.difference],
-                        ['effort', t(`topics.efforts.${topic.effort}`)],
-                      ] as const
-                    ).map(([name, value]) => (
-                      <div key={name} className="contents">
-                        <dt className="text-muted">{t(`topics.${name}`)}</dt>
-                        <dd>{value}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                  <details className="mt-3">
-                    <summary className="text-accent cursor-pointer text-sm">
-                      {t('common.evidence')}
-                    </summary>
-                    <div className="mt-3">
+                  <p className="ms-8 mt-1">{topic.angle}</p>
+                  <div className="ms-8 mt-2">
+                    <More label={t('topics.details')}>
+                      <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-2">
+                        {(
+                          [
+                            ['question', topic.question],
+                            ['hook', topic.hook],
+                            ['difference', topic.difference],
+                            ['effort', t(`topics.efforts.${topic.effort}`)],
+                          ] as const
+                        ).map(([name, value]) => (
+                          <div key={name} className="contents">
+                            <dt className="font-semibold">{t(`topics.${name}`)}</dt>
+                            <dd>{value}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                      <h3 className="mt-4 mb-2 font-semibold">{t('common.evidence')}</h3>
                       <Evidence ids={topic.evidence} rows={rows} />
-                    </div>
-                  </details>
+                    </More>
+                  </div>
                 </li>
               )
             })}
           </ul>
           {keep.isError && <ErrorText error={keep.error} />}
-          <Button
-            className="self-start"
-            disabled={selected.size === 0 || keep.isPending}
-            onClick={() => keep.mutate()}
-          >
-            {t('topics.keep')}
-          </Button>
+          <div className="border-accent bg-surface shadow-lift sticky bottom-4 flex items-center gap-4 rounded-2xl border-2 p-4">
+            <p className="me-auto font-semibold">
+              {t('selection.count', { count: selected.size })}
+            </p>
+            <Button
+              icon={Bookmark}
+              disabled={selected.size === 0 || keep.isPending}
+              onClick={() => keep.mutate()}
+            >
+              {t('topics.keep')}
+            </Button>
+          </div>
         </section>
       )}
     </div>

@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useFormat } from '../../app/hooks'
 import { Sparkline } from '../../components/Sparkline'
-import { Card, Info, List } from '../../components/ui'
+import { Card, List, More } from '../../components/ui'
 import { channelReport, warnings } from '../../core/analytics'
 import { backend, type Video } from '../../core/backend'
 
@@ -34,7 +34,7 @@ export function ChannelReport({ id, videos }: { id: string; videos: Video[] }) {
   const views = (history ?? []).flatMap((moment) => moment.views ?? [])
 
   return (
-    <Card title={t('report.title')}>
+    <Card title={t('report.title')} intro={t('report.intro')}>
       <div className="flex flex-col gap-5">
         <dl className="flex flex-wrap gap-x-10 gap-y-3">
           {(
@@ -103,7 +103,9 @@ export function ChannelReport({ id, videos }: { id: string; videos: Video[] }) {
             <p className="text-muted mt-2 text-sm">{t('report.warningNote')}</p>
           </div>
         )}
-        <Info label={t('report.how')}>{t('report.info')}</Info>
+        <More label={t('report.how')}>
+          <p className="text-muted">{t('report.info')}</p>
+        </More>
       </div>
     </Card>
   )

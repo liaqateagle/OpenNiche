@@ -4,6 +4,7 @@ import { HashRouter, Navigate, Route, Routes } from 'react-router'
 import { ErrorState, Loading } from '../components/states'
 import { ChannelPage } from '../features/channels/ChannelPage'
 import { ChannelsPage } from '../features/channels/ChannelsPage'
+import { HelpPage } from '../features/help/HelpPage'
 import { HomePage } from '../features/home/HomePage'
 import { LibraryPage } from '../features/library/LibraryPage'
 import { NichePage } from '../features/niches/NichePage'
@@ -69,6 +70,7 @@ function Screens() {
           <Route path="channels/:id" element={<ChannelPage />} />
           <Route path="planner/:tab?" element={<PlannerPage />} />
           <Route path="planner/draft/:id" element={<DraftPage />} />
+          <Route path="help" element={<HelpPage />} />
           <Route path="settings/:tab?" element={<SettingsPage settings={settings.data} />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

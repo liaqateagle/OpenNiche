@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useFormat } from '../../app/hooks'
-import { Card, Info, List, TextField } from '../../components/ui'
+import { Card, List, More, TextField } from '../../components/ui'
 import {
   equalWeights,
   MIN_NICHE_VIDEOS,
@@ -21,8 +21,7 @@ export function NicheEstimates({ niches }: { niches: { name: string; rows: Video
   const [now] = useState(() => new Date())
   const reports = niches.map(({ name, rows }) => ({ name, report: nicheReport(rows, now) }))
   return (
-    <Card title={t('estimate.title')}>
-      <p className="text-muted mb-4">{t('estimate.text')}</p>
+    <Card title={t('estimate.title')} intro={t('estimate.text')}>
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-sm">
           <thead>
@@ -96,7 +95,9 @@ export function NicheEstimates({ niches }: { niches: { name: string; rows: Video
         </table>
       </div>
       <div className="mt-4">
-        <Info label={t('estimate.how')}>{t('estimate.info')}</Info>
+        <More label={t('estimate.how')}>
+          <p className="text-muted">{t('estimate.info')}</p>
+        </More>
       </div>
     </Card>
   )
@@ -115,9 +116,8 @@ export function Phrases({ rows }: { rows: VideoRow[] }) {
   const phrases = risingPhrases(rows, now)
   if (phrases.length === 0) return null
   return (
-    <details>
-      <summary className="text-accent cursor-pointer">{t('estimate.phrases')}</summary>
-      <div className="mt-3 flex flex-col gap-3">
+    <More label={t('estimate.phrases')}>
+      <div className="flex flex-col gap-3">
         <p className="text-muted text-sm">
           {t('estimate.phrasesText')} {t('estimate.text')}
         </p>
@@ -127,7 +127,7 @@ export function Phrases({ rows }: { rows: VideoRow[] }) {
           )}
         />
       </div>
-    </details>
+    </More>
   )
 }
 
@@ -163,8 +163,7 @@ export function MoneyEstimate() {
   )
   const cases = ['careful', 'middle', 'hopeful'] as const
   return (
-    <Card title={t('estimate.money')}>
-      <p className="text-muted mb-4">{t('estimate.moneyText')}</p>
+    <Card title={t('estimate.money')} intro={t('estimate.moneyText')}>
       <div className="grid grid-cols-4 gap-4">
         {field('views', t('estimate.views'))}
         {field('perMonth', t('estimate.perMonth'))}

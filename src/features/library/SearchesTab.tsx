@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { useFormat, useRecords } from '../../app/hooks'
 import { useAction } from '../../app/queries'
-import { ErrorState, ErrorText, Loading } from '../../components/states'
+import { EmptyState, ErrorState, ErrorText, Loading } from '../../components/states'
 import { Button, Checkbox } from '../../components/ui'
 import { records, type SavedSearch } from '../../core/records'
 import type { SearchForm } from './SearchTab'
@@ -35,13 +35,21 @@ export function SearchesTab() {
   if (searches.isError) {
     return <ErrorState error={searches.error} onRetry={() => void searches.refetch()} />
   }
-  if (searches.data.length === 0) return <p>{t('library.searchesEmpty')}</p>
+  if (searches.data.length === 0) {
+    return (
+      <EmptyState
+        section="search"
+        title={t('library.searchesTitle')}
+        text={t('library.searchesEmpty')}
+      />
+    )
+  }
   return (
     <ul className="flex flex-col gap-4">
       {change.isError && <ErrorText error={change.error} />}
       {searches.data.map((search) => (
-        <li key={search.id} className="border-line bg-surface rounded-lg border p-4">
-          <p className="font-medium">{search.query}</p>
+        <li key={search.id} className="border-line bg-surface shadow-lift rounded-2xl border p-5">
+          <p className="text-lg font-semibold">{search.query}</p>
           <p className="text-muted mb-3 text-sm">{format.date(search.created_at)}</p>
           <Checkbox
             label={t('library.watch')}
@@ -53,6 +61,7 @@ export function SearchesTab() {
           <div className="mt-3 flex gap-3">
             <Button
               look="secondary"
+              size="small"
               onClick={() =>
                 void navigate('/library/search', { state: { search: toForm(search) } })
               }
@@ -61,6 +70,7 @@ export function SearchesTab() {
             </Button>
             <Button
               look="danger"
+              size="small"
               onClick={() => change.mutate({ id: search.id, fields: { saved: 0, watch: 0 } })}
             >
               {t('library.delete')}

@@ -1,3 +1,4 @@
+import { Bookmark } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router'
@@ -55,10 +56,11 @@ export function QuestionsTab() {
 
   return (
     <div className="flex max-w-3xl flex-col gap-5">
-      <p>{t('topics.questionsText')}</p>
       <TextArea
         rows={5}
         label={t('topics.links')}
+        hint={t('topics.linksHint')}
+        placeholder="https://www.youtube.com/watch?v=…"
         value={links}
         onChange={(event) => setLinks(event.target.value)}
       />
@@ -101,9 +103,9 @@ export function QuestionsTab() {
             {questions.map((question) => (
               <li
                 key={question.question}
-                className="border-line bg-surface flex flex-col items-start gap-3 rounded-lg border p-4"
+                className="border-line bg-surface shadow-lift flex flex-col items-start gap-3 rounded-2xl border p-5"
               >
-                <p className="font-medium">{question.question}</p>
+                <p className="font-display text-lg font-semibold">{question.question}</p>
                 <details className="w-full">
                   <summary className="text-accent cursor-pointer text-sm">
                     {t('topics.asked', { count: question.comments.length })}
@@ -123,6 +125,8 @@ export function QuestionsTab() {
                 ) : (
                   <Button
                     look="secondary"
+                    size="small"
+                    icon={Bookmark}
                     disabled={save.isPending}
                     onClick={() =>
                       save.mutate(question, {

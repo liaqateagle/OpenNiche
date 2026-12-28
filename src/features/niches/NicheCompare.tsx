@@ -4,7 +4,7 @@ import { useAnalyticsOn, useKnownRows } from '../../app/hooks'
 import { Card, List } from '../../components/ui'
 import { Evidence } from '../../components/VideoTable'
 import type { VideoRow } from '../../core/filters'
-import type { Niche, Project } from '../../core/records'
+import type { Niche } from '../../core/records'
 import { NicheEstimates, rowsForEstimate } from './Estimates'
 
 /** Two or three niches side by side. Without Analytics there is no score. */
@@ -13,7 +13,6 @@ export function NicheCompare({
   projectRows,
 }: {
   niches: Niche[]
-  project: Project
   projectRows: VideoRow[]
 }) {
   const { t } = useTranslation()

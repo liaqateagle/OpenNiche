@@ -1,3 +1,4 @@
+import { CheckCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useFormat, useKnownRows, useRecords } from '../../app/hooks'
 import { useAction } from '../../app/queries'
@@ -23,7 +24,13 @@ export function AlertsTab() {
     return <ErrorState error={alerts.error} onRetry={() => void alerts.refetch()} />
   }
   if (list.length === 0) {
-    return <EmptyState title={t('channels.tabs.alerts')} text={t('channels.alertsEmpty')} />
+    return (
+      <EmptyState
+        section="channel"
+        title={t('channels.alertsTitle')}
+        text={t('channels.alertsEmpty')}
+      />
+    )
   }
   const unread = alerts.data.filter((alert) => !alert.is_read).map((alert) => alert.id)
   return (
@@ -31,6 +38,8 @@ export function AlertsTab() {
       <p className="text-muted text-sm">{t('channels.alertsNote')}</p>
       <Button
         look="secondary"
+        size="small"
+        icon={CheckCheck}
         disabled={unread.length === 0 || read.isPending}
         onClick={() => read.mutate(unread)}
       >
@@ -39,7 +48,7 @@ export function AlertsTab() {
       {read.isError && <ErrorText error={read.error} />}
       <ul className="flex w-full flex-col gap-4">
         {list.map((alert) => (
-          <li key={alert.id} className="border-line bg-surface rounded-lg border p-4">
+          <li key={alert.id} className="border-line bg-surface shadow-lift rounded-2xl border p-5">
             <p className="mb-3 flex items-center gap-3">
               {!alert.is_read && <Tag>{t('channels.unread')}</Tag>}
               <span className="font-medium">

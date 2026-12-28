@@ -5,6 +5,8 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   clearScreen: false,
+  // The app's security rules allow fonts only as files.
+  build: { assetsInlineLimit: 0 },
   // Tauri expects this exact port, see src-tauri/tauri.conf.json.
   server: {
     port: 1420,

@@ -1,15 +1,17 @@
+import { TrendingUp } from 'lucide-react'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import { useAnalyticsOn, useFormat, useJob } from '../../app/hooks'
 import { useKept } from '../../app/memory'
 import { JobStatus } from '../../components/JobStatus'
-import { Button, Info } from '../../components/ui'
+import { Button, More } from '../../components/ui'
 import type { ExtraColumn } from '../../components/VideoTable'
 import { outlier, viewsPerDay, viewsPerSubscriber } from '../../core/analytics'
 import { backend, type Video } from '../../core/backend'
 import type { VideoRow } from '../../core/filters'
 
-/** The outlier finder: extra columns for a table, and the panel that loads the data. */
+/** Finds videos that did better than usual for their channel. */
 export function useOutliers(rows: readonly VideoRow[], selected: ReadonlySet<string>) {
   const { t } = useTranslation()
   const format = useFormat()
@@ -64,6 +66,25 @@ export function useOutliers(rows: readonly VideoRow[], selected: ReadonlySet<str
             </span>
           )
         },
+        card: (row) => {
+          if (!uploads.has(row.video.channelId)) return null
+          const result = compare(row)
+          if (!result) return <Note>{t('outliers.none')}</Note>
+          const { multiplier } = result
+          const strong = multiplier >= 2
+          return (
+            <Note strong={strong}>
+              {t(
+                strong
+                  ? 'outliers.cardMore'
+                  : multiplier >= 0.7
+                    ? 'outliers.cardUsual'
+                    : 'outliers.cardLess',
+                { value: format.decimal(multiplier) },
+              )}
+            </Note>
+          )
+        },
       },
       ...extra,
     ]
@@ -73,23 +94,56 @@ export function useOutliers(rows: readonly VideoRow[], selected: ReadonlySet<str
   const channels = [...new Set(chosen.map(({ video }) => video.channelId))].filter(
     (id) => !uploads.has(id),
   )
-  const panel = on && rows.length > 0 && (
-    <section className="border-line bg-surface flex flex-col items-start gap-3 rounded-lg border p-4">
-      <h2 className="font-semibold">{t('outliers.title')}</h2>
-      <p>{t('outliers.text')}</p>
-      {channels.length > 0 && !load.isPending && (
-        <>
-          <p className="text-muted text-sm">
-            {t('outliers.cost', { count: channels.length, units: channels.length * 2 + 1 })}
+  if (rows.length === 0) return { columns, panel: null }
+  if (!on) {
+    return {
+      columns,
+      panel: (
+        <p className="text-muted text-sm">
+          {t('outliers.offer')}{' '}
+          <Link
+            to="/settings/research"
+            className="text-accent font-medium underline underline-offset-3"
+          >
+            {t('outliers.offerLink')}
+          </Link>
+        </p>
+      ),
+    }
+  }
+  const panel = (
+    <section className="bg-idea text-on-idea flex flex-wrap items-center gap-4 rounded-2xl p-5">
+      <TrendingUp aria-hidden className="size-8 shrink-0" />
+      <div className="min-w-60 flex-1">
+        <h2 className="text-lg font-semibold">{t('outliers.title')}</h2>
+        <p>{channels.length > 0 || load.isPending ? t('outliers.text') : t('outliers.done')}</p>
+        <More label={t('outliers.infoLabel')}>
+          <p className="text-sm">
+            {t('outliers.info')}{' '}
+            {channels.length > 0 &&
+              t('outliers.cost', { count: channels.length, units: channels.length * 2 + 1 })}
           </p>
-          <Button look="secondary" onClick={() => load.mutate(channels.slice(0, 500))}>
-            {t('outliers.run')}
-          </Button>
-        </>
+        </More>
+      </div>
+      {channels.length > 0 && !load.isPending && (
+        <Button look="secondary" onClick={() => load.mutate(channels.slice(0, 500))}>
+          {t('outliers.run')}
+        </Button>
       )}
       <JobStatus job={load} />
-      <Info label={t('outliers.infoLabel')}>{t('outliers.info')}</Info>
     </section>
   )
   return { columns, panel }
+}
+
+function Note({ strong = false, children }: { strong?: boolean; children: string }) {
+  return (
+    <span
+      className={`inline-block rounded-lg px-2 py-0.5 text-sm ${
+        strong ? 'bg-idea text-on-idea font-semibold' : 'bg-hover text-muted'
+      }`}
+    >
+      {children}
+    </span>
+  )
 }

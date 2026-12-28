@@ -2,20 +2,25 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAction, useQuota } from '../../app/queries'
 import { ErrorState, ErrorText, Loading, SuccessText } from '../../components/states'
-import { Button, Card, TextField } from '../../components/ui'
+import { Button, Card, More, TextField } from '../../components/ui'
 import { backend, type Settings } from '../../core/backend'
 
 export function QuotaSettings({ settings }: { settings: Settings }) {
   const { t } = useTranslation()
   return (
     <>
-      <Card title={t('settings.quota')}>
+      <Card
+        title={t('settings.quota')}
+        intro={t('settings.quotaIntro')}
+        hint={t('settings.quotaNote')}
+      >
         <Usage />
-        <p className="text-muted mt-3 text-sm">{t('settings.quotaNote')}</p>
-      </Card>
-      <Card title={t('settings.limits')}>
-        <p className="text-muted mb-4">{t('settings.limitsNote')}</p>
-        <Limits settings={settings} />
+        <div className="mt-5">
+          <More label={t('settings.limits')}>
+            <p className="text-muted mb-4">{t('settings.limitsNote')}</p>
+            <Limits settings={settings} />
+          </More>
+        </div>
       </Card>
     </>
   )

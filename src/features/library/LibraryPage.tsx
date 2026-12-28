@@ -1,29 +1,42 @@
 import { useTranslation } from 'react-i18next'
 import { Navigate, useParams } from 'react-router'
+import { useRecords } from '../../app/hooks'
+import { PageHeader } from '../../components/PageHeader'
 import { Tabs } from '../../components/Tabs'
-import { PageTitle } from '../../components/ui'
 import { SavedTab } from './SavedTab'
 import { SearchesTab } from './SearchesTab'
 import { SearchTab } from './SearchTab'
 
-const tabs = { search: SearchTab, saved: SavedTab, searches: SearchesTab }
-
 export function LibraryPage() {
   const { t } = useTranslation()
   const { tab = '' } = useParams()
-  const Tab = tabs[tab as keyof typeof tabs]
-  if (!Tab) return <Navigate to="/library/search" replace />
+  const saved = useRecords('saved_items').data
+  if (tab === 'saved') {
+    return (
+      <>
+        <PageHeader section="saved" title={t('nav.saved')} intro={t('library.savedIntro')} />
+        <SavedTab />
+      </>
+    )
+  }
+  if (tab !== 'search' && tab !== 'searches') return <Navigate to="/library/search" replace />
   return (
     <>
-      <PageTitle>{t('nav.library')}</PageTitle>
+      <PageHeader
+        section="search"
+        title={t('nav.search')}
+        intro={t('library.searchIntro')}
+        steps={[t('library.how1'), t('library.how2'), t('library.how3')]}
+        showSteps={saved?.length === 0}
+      />
       <Tabs
         label={t('library.tabs.label')}
-        tabs={(['search', 'saved', 'searches'] as const).map((name) => ({
+        tabs={(['search', 'searches'] as const).map((name) => ({
           to: `/library/${name}`,
           text: t(`library.tabs.${name}`),
         }))}
       />
-      <Tab />
+      {tab === 'search' ? <SearchTab /> : <SearchesTab />}
     </>
   )
 }

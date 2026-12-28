@@ -3,8 +3,9 @@ import { useTranslation } from 'react-i18next'
 import { Navigate, useParams } from 'react-router'
 import { useAppInfo, useConnections, useSetTheme } from '../../app/queries'
 import { ErrorState, Loading } from '../../components/states'
+import { PageHeader } from '../../components/PageHeader'
 import { Tabs } from '../../components/Tabs'
-import { Card, ExternalLink, PageTitle } from '../../components/ui'
+import { Card, ExternalLink } from '../../components/ui'
 import { modelOf, themes, type Connections, type Settings, type Theme } from '../../core/backend'
 import { AiConnect } from '../connect/AiConnect'
 import { YoutubeConnect } from '../connect/YoutubeConnect'
@@ -24,7 +25,7 @@ export function SettingsPage({ settings }: { settings: Settings }) {
   if (!tab) return <Navigate to="/settings/youtube" replace />
   return (
     <>
-      <PageTitle>{t('nav.settings')}</PageTitle>
+      <PageHeader section="settings" title={t('nav.settings')} intro={t('settings.intro')} />
       <Tabs
         label={t('settings.tabs.label')}
         tabs={tabs.map((name) => ({ to: `/settings/${name}`, text: t(`settings.tabs.${name}`) }))}
@@ -92,7 +93,7 @@ function ThemeSettings({ theme }: { theme: Theme }) {
         {themes.map((option) => (
           <label
             key={option}
-            className="border-line hover:bg-hover has-checked:border-accent has-checked:bg-selected flex cursor-pointer items-center gap-2.5 rounded-md border px-4 py-2"
+            className="border-line hover:bg-hover has-checked:border-accent has-checked:bg-selected flex cursor-pointer items-center gap-2.5 rounded-xl border px-5 py-3"
           >
             <input
               type="radio"

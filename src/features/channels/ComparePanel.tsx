@@ -15,7 +15,13 @@ export function ComparePanel() {
   const known = channels.flatMap(({ channel }) => channel ?? [])
   const chosen = known.filter((channel) => selected.includes(channel.id))
   if (known.length < 2) {
-    return <EmptyState title={t('channels.tabs.compare')} text={t('channels.compareText')} />
+    return (
+      <EmptyState
+        section="channel"
+        title={t('channels.compareTitle')}
+        text={t('channels.compareEmpty')}
+      />
+    )
   }
   return (
     <div className="flex flex-col gap-5">
@@ -38,7 +44,7 @@ export function ComparePanel() {
         ))}
       </div>
       {chosen.length >= 2 && (
-        <div className="overflow-x-auto">
+        <div className="border-line bg-surface shadow-lift overflow-x-auto rounded-2xl border p-5">
           <table className="w-full border-collapse">
             <thead>
               <tr className="border-line border-b">

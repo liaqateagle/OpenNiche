@@ -15,6 +15,9 @@ export interface ExtraColumn {
   text: string
   value: (row: VideoRow) => number | null
   show: (row: VideoRow) => ReactNode
+  /** What a card shows, in plain words. */
+  card?: (row: VideoRow) => ReactNode
+  sortable?: boolean
 }
 
 const PAGE = 50
@@ -88,7 +91,7 @@ export function VideoTable({
 
   return (
     <div>
-      <div className="overflow-x-auto">
+      <div className="border-line bg-surface shadow-lift overflow-x-auto rounded-2xl border px-3">
         <table className="w-full border-collapse text-sm">
           <thead className="text-muted border-line border-b">
             <tr>
@@ -177,7 +180,7 @@ export function Thumbnail({ video, className = 'w-28' }: { video: Video; classNa
       className={`bg-hover aspect-video shrink-0 rounded object-cover ${className}`}
     />
   ) : (
-    <span className={`bg-hover aspect-video shrink-0 rounded ${className}`} />
+    <span className={`bg-hover block aspect-video shrink-0 rounded ${className}`} />
   )
 }
 

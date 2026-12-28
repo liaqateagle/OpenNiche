@@ -29,7 +29,16 @@ const button = (name: string) => screen.findByRole('button', { name })
 describe('app', () => {
   it('opens every screen from the menu', async () => {
     const user = open()
-    for (const name of ['Niches', 'Topics', 'Library', 'Channels', 'Planner', 'Settings']) {
+    for (const name of [
+      'Find a niche',
+      'Video ideas',
+      'Search YouTube',
+      'Saved videos',
+      'Channels',
+      'Plan my videos',
+      'Help',
+      'Settings',
+    ]) {
       const menu = await screen.findByRole('navigation', { name: 'Main menu' })
       await user.click(within(menu).getByRole('link', { name }))
       expect(await screen.findByRole('heading', { level: 1, name })).toBeVisible()
@@ -60,7 +69,7 @@ describe('welcome steps', () => {
     await user.click(await button('Continue'))
 
     await user.type(await screen.findByLabelText('Paste your key'), 'my-youtube-key')
-    await user.click(await button('Test and save'))
+    await user.click(await button('Check and save'))
     expect(await screen.findByText('The key works.')).toBeVisible()
     expect(document.body.innerHTML).not.toContain('my-youtube-key')
     await user.click(await button('Continue'))
@@ -84,7 +93,7 @@ describe('welcome steps', () => {
     await user.click(await button('Continue'))
     await user.click(await button('Skip for now'))
     await user.click(await button('Skip for now'))
-    expect(await screen.findByText('Connect YouTube with your own free key.')).toBeVisible()
+    expect(await screen.findByRole('link', { name: /Finish the setup/ })).toBeVisible()
   })
 })
 
@@ -95,7 +104,7 @@ describe('YouTube settings', () => {
     const field = await screen.findByLabelText('Paste your key')
     expect(field).toHaveAttribute('type', 'password')
     await user.type(field, 'some-key')
-    await user.click(await button('Test and save'))
+    await user.click(await button('Check and save'))
     expect(await screen.findByRole('alert')).toHaveTextContent('press Enable')
     expect(field).toHaveValue('some-key')
   })
@@ -108,7 +117,7 @@ describe('YouTube settings', () => {
     const user = userEvent.setup()
     await user.type(await screen.findByLabelText('Paste your key'), 'some-key')
     expect(screen.getByText(/no password store/)).toBeVisible()
-    await user.click(await button('Test and save'))
+    await user.click(await button('Check and save'))
     expect(await screen.findByText('A key is set until you close the app.')).toBeVisible()
   })
 
@@ -119,7 +128,7 @@ describe('YouTube settings', () => {
     backend.handlers.youtube_test = fail('quota_finished')
     render(<App />)
     const user = userEvent.setup()
-    await user.click(await button('Test again'))
+    await user.click(await button('Check again'))
     expect(await screen.findByRole('alert')).toHaveTextContent('used up')
 
     await user.click(await button('Replace key'))
@@ -131,6 +140,7 @@ describe('YouTube settings', () => {
   it('show the quota and save limits', async () => {
     const user = open('#/settings/youtube')
     expect(await screen.findByText('1,200 of 10,000')).toBeVisible()
+    await user.click(screen.getByText('Set lower limits'))
     const field = await screen.findByLabelText(/Searches a day/)
     await user.clear(field)
     await user.type(field, '40')
@@ -170,8 +180,8 @@ describe('AI test', () => {
 
   it('is offered only when a model is chosen', async () => {
     open('#/settings/ai')
-    expect(await screen.findByText('AI provider')).toBeVisible()
-    expect(screen.queryByText('Try your AI')).toBeNull()
+    expect(await screen.findByText('Your AI')).toBeVisible()
+    expect(screen.queryByText('Does it work well?')).toBeNull()
   })
 
   it('shows what the model found', async () => {
@@ -185,7 +195,7 @@ describe('AI test', () => {
       inputTokens: 1000,
       outputTokens: 234,
     })
-    await user.click(await button('Run the test'))
+    await user.click(await button('Test it'))
     expect(await screen.findByText('Old kitchens')).toBeVisible()
     expect(screen.getByText('Based on 2 videos')).toBeVisible()
     expect(screen.getByText('Tokens: 1,234')).toBeVisible()
@@ -199,14 +209,14 @@ describe('AI test', () => {
       stop({ code: 'cancelled', message: '', retryable: false })
       return null
     }
-    await user.click(await button('Run the test'))
+    await user.click(await button('Test it'))
     await user.click(await button('Stop'))
     expect(await screen.findByRole('alert')).toHaveTextContent('Stopped.')
 
     backend.handlers.ai_ask = () => {
       throw { code: 'ai_rate_limited', message: '', retryable: true, retryAfter: 7 }
     }
-    await user.click(await button('Run the test'))
+    await user.click(await button('Test it'))
     expect(await screen.findByText(/Wait 7 seconds/)).toBeVisible()
   })
 })

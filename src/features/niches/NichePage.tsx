@@ -1,22 +1,16 @@
+import { Lightbulb, Search } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import { useAnalyticsOn, useKnownRows, useRecord, useRecords } from '../../app/hooks'
 import { useAction } from '../../app/queries'
+import { PageHeader } from '../../components/PageHeader'
 import { ConfirmButton } from '../../components/ConfirmButton'
 import { SaveFile } from '../../components/SaveFile'
 import { ErrorState, ErrorText, Loading, SuccessText } from '../../components/states'
-import {
-  Button,
-  Card,
-  Checkbox,
-  List,
-  PageTitle,
-  Tag,
-  TextArea,
-  TextField,
-} from '../../components/ui'
-import { Evidence, Reload, VideoTable } from '../../components/VideoTable'
+import { Button, Card, Checkbox, List, More, TextArea, TextField } from '../../components/ui'
+import { VideoList } from '../../components/VideoList'
+import { Evidence, Reload } from '../../components/VideoTable'
 import { nicheToMarkdown } from '../../core/export'
 import { asJson, checks, records, type Niche, type Project } from '../../core/records'
 import { AiLabel } from '../ai/AiGate'
@@ -86,90 +80,79 @@ function NicheView({ niche, project }: { niche: Niche; project?: Project }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        {project && (
-          <Link to={`/niches/research/${project.id}`} className="text-muted hover:underline">
-            {project.name}
-          </Link>
-        )}
-        <PageTitle>{niche.name}</PageTitle>
-        <p className="-mt-3 flex gap-2">
-          <Tag>{t(`niches.status.${niche.status}`)}</Tag>
-          {niche.source === 'ai' && <Tag>{t('niches.ai')}</Tag>}
-        </p>
-      </div>
-      <div className="flex flex-wrap gap-3">
+      <PageHeader
+        section="niche"
+        title={niche.name}
+        intro={niche.description}
+        {...(project && {
+          back: { to: `/niches/research/${project.id}`, text: project.name },
+        })}
+      />
+      <div className="bg-idea text-on-idea -mt-2 flex flex-wrap items-center gap-4 rounded-2xl p-5">
+        <Lightbulb aria-hidden className="size-8 shrink-0" />
+        <p className="min-w-60 flex-1 font-medium">{t('niches.nextText')}</p>
         <Button onClick={() => void navigate('/topics/find', { state: { niche: niche.id } })}>
           {t('niches.findTopics')}
         </Button>
-        <Button
-          look="secondary"
-          title={t('niches.deeperText')}
-          disabled={deeper.isPending}
-          onClick={() => deeper.mutate()}
-        >
-          {t('niches.deeper')}
-        </Button>
-        <SaveFile
-          name={niche.name}
-          kind="md"
-          content={() => nicheToMarkdown(niche, topics, new Date())}
-        >
-          {t('common.exportMd')}
-        </SaveFile>
-        <ConfirmButton
-          danger
-          label={t('common.delete')}
-          question={t('niches.deleteAsk')}
-          onConfirm={() => remove.mutate()}
-        />
       </div>
       {[deeper, remove, split, saveChecks].map(
         (action, index) => action.isError && <ErrorText key={index} error={action.error} />,
       )}
 
-      <EditNiche key={`${niche.name}|${niche.notes}`} niche={niche} />
+      <Card title={t('niches.about')}>
+        <div className="flex flex-col gap-5">
+          <dl className="flex flex-col gap-4">
+            {(
+              [
+                [t('niches.audience'), niche.audience],
+                [t('niches.fit'), niche.reason],
+                [t('niches.formats'), details.formats.join(' · ')],
+                [t('niches.risks'), details.risks.join(' ')],
+                [t('niches.unsure'), details.unsure],
+                [t('common.notes'), niche.notes],
+              ] as const
+            )
+              .filter(([, value]) => value)
+              .map(([label, value]) => (
+                <div key={label}>
+                  <dt className="font-semibold">{label}</dt>
+                  <dd className="whitespace-pre-line">{value}</dd>
+                </div>
+              ))}
+          </dl>
+          {niche.source === 'ai' && <AiLabel />}
+          <More label={t('niches.edit')}>
+            <EditNiche key={`${niche.name}|${niche.notes}`} niche={niche} />
+          </More>
+        </div>
+      </Card>
 
-      <div className="grid grid-cols-2 gap-5">
-        <Card title={t('niches.formats')}>
-          <List items={details.formats} />
-        </Card>
-        <Card title={t('niches.risks')}>
-          <List items={details.risks} />
-        </Card>
-        <Card title={t('niches.searches')}>
-          <List items={details.searches} />
-        </Card>
-        <Card title={t('niches.checks.title')}>
-          <div className="flex flex-col gap-2">
-            {checks.map((name) => (
-              <Checkbox
-                key={name}
-                label={t(`niches.checks.${name}`)}
-                checked={details.checks.includes(name)}
-                onChange={(event) =>
-                  saveChecks.mutate(
-                    event.target.checked
-                      ? [...details.checks, name]
-                      : details.checks.filter((check) => check !== name),
-                  )
-                }
-              />
-            ))}
-          </div>
-        </Card>
-      </div>
-      {details.unsure && (
-        <p>
-          <span className="font-medium">{t('niches.unsure')}:</span> {details.unsure}
-        </p>
-      )}
-      {niche.source === 'ai' && <AiLabel />}
+      <Card title={t('niches.checks.title')} intro={t('niches.checks.intro')}>
+        <div className="flex flex-col gap-3">
+          {checks.map((name) => (
+            <Checkbox
+              key={name}
+              label={t(`niches.checks.${name}`)}
+              checked={details.checks.includes(name)}
+              onChange={(event) =>
+                saveChecks.mutate(
+                  event.target.checked
+                    ? [...details.checks, name]
+                    : details.checks.filter((check) => check !== name),
+                )
+              }
+            />
+          ))}
+        </div>
+      </Card>
 
       <section className="flex flex-col gap-4">
-        <h2 className="text-lg font-semibold">{t('common.evidence')}</h2>
+        <div>
+          <h2 className="text-xl font-semibold">{t('common.evidence')}</h2>
+          <p className="text-muted">{t('niches.evidenceText')}</p>
+        </div>
         {rows.length > 0 ? (
-          <VideoTable rows={rows} selected={selected} onSelect={setSelected} />
+          <VideoList rows={rows} selected={selected} onSelect={setSelected} />
         ) : (
           niche.evidence.length === 0 && <Evidence ids={[]} rows={[]} />
         )}
@@ -196,24 +179,8 @@ function NicheView({ niche, project }: { niche: Niche; project?: Project }) {
         )}
       </section>
 
-      <Card title={t('niches.channels')}>
-        {channels.length === 0 ? (
-          <p className="text-muted">{t('niches.channelsNone')}</p>
-        ) : (
-          <List
-            items={channels.map(([id, name]) => (
-              <Link key={id} to={`/channels/${id}`} className="hover:underline">
-                {name}
-              </Link>
-            ))}
-          />
-        )}
-      </Card>
-
-      <Card title={t('niches.topics')}>
-        {topics.length === 0 ? (
-          <p className="text-muted">{t('topics.emptyTitle')}</p>
-        ) : (
+      {topics.length > 0 && (
+        <Card title={t('niches.topics')}>
           <List
             items={topics.map((topic) => (
               <Link key={topic.id} to={`/topics/topic/${topic.id}`} className="hover:underline">
@@ -221,9 +188,60 @@ function NicheView({ niche, project }: { niche: Niche; project?: Project }) {
               </Link>
             ))}
           />
-        )}
-      </Card>
+        </Card>
+      )}
+      {channels.length > 0 && (
+        <Card title={t('niches.channels')} intro={t('niches.channelsText')}>
+          <div className="flex flex-wrap gap-2">
+            {channels.map(([id, name]) => (
+              <Link
+                key={id}
+                to={`/channels/${id}`}
+                className="border-line hover:border-accent rounded-full border px-4 py-1.5 font-medium"
+              >
+                {name}
+              </Link>
+            ))}
+          </div>
+        </Card>
+      )}
       {analytics && <MoneyEstimate />}
+      <footer className="border-line border-t pt-4">
+        <More label={t('niches.moreOptions')}>
+          <div className="flex flex-col items-start gap-2">
+            {details.searches.length > 0 && (
+              <>
+                <Button
+                  look="quiet"
+                  size="small"
+                  icon={Search}
+                  disabled={deeper.isPending}
+                  onClick={() => deeper.mutate()}
+                >
+                  {t('niches.deeper')}
+                </Button>
+                <p className="text-muted text-sm">
+                  {t('niches.deeperText')} {details.searches.join(', ')}
+                </p>
+              </>
+            )}
+            <SaveFile
+              name={niche.name}
+              kind="md"
+              content={() => nicheToMarkdown(niche, topics, new Date())}
+            >
+              {t('common.exportMd')}
+            </SaveFile>
+            <ConfirmButton
+              danger
+              size="small"
+              label={t('niches.delete')}
+              question={t('niches.deleteAsk')}
+              onConfirm={() => remove.mutate()}
+            />
+          </div>
+        </More>
+      </footer>
     </div>
   )
 }
@@ -252,7 +270,7 @@ function EditNiche({ niche }: { niche: Niche }) {
   )
   return (
     <form
-      className="border-line bg-surface flex flex-col gap-4 rounded-lg border p-5"
+      className="flex flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault()
         save.mutate()

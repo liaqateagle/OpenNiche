@@ -1,3 +1,4 @@
+import { RefreshCw, Search } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
@@ -39,7 +40,7 @@ export function FollowingTab() {
   return (
     <div className="flex flex-col gap-6">
       <form
-        className="flex max-w-2xl items-end gap-3"
+        className="border-line bg-surface shadow-lift flex items-end gap-3 rounded-2xl border p-6"
         onSubmit={(event) => {
           event.preventDefault()
           open.mutate()
@@ -52,37 +53,46 @@ export function FollowingTab() {
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
-        <Button type="submit" disabled={!name.trim() || open.isPending}>
+        <Button type="submit" icon={Search} disabled={!name.trim() || open.isPending}>
           {t('channels.show')}
         </Button>
       </form>
       <JobStatus job={open} />
 
       {channels.length === 0 ? (
-        <EmptyState title={t('channels.emptyTitle')} text={t('channels.emptyText')} />
+        <EmptyState
+          section="channel"
+          title={t('channels.emptyTitle')}
+          text={t('channels.emptyText')}
+        />
       ) : (
         <>
           <div className="flex flex-wrap items-end gap-4">
-            <Select
-              label={t('channels.group')}
-              value={group}
-              onChange={(event) => setGroup(event.target.value)}
-              options={[
-                ['*', t('channels.groups')],
-                ...groups.map((item) => [item, item] as const),
-              ]}
-            />
+            {groups.length > 0 && (
+              <Select
+                label={t('channels.group')}
+                value={group}
+                onChange={(event) => setGroup(event.target.value)}
+                options={[
+                  ['*', t('channels.groups')],
+                  ...groups.map((item) => [item, item] as const),
+                ]}
+              />
+            )}
             {!check.isPending && (
-              <Button look="secondary" onClick={() => check.mutate(ids.slice(0, 500))}>
+              <Button
+                look="secondary"
+                icon={RefreshCw}
+                title={t('channels.checkCost', {
+                  count: ids.length,
+                  units: ids.length * 2 + Math.ceil(ids.length / 50),
+                })}
+                onClick={() => check.mutate(ids.slice(0, 500))}
+              >
                 {t('channels.check')}
               </Button>
             )}
-            <p className="text-muted text-sm">
-              {t('channels.checkCost', {
-                count: ids.length,
-                units: ids.length * 2 + Math.ceil(ids.length / 50),
-              })}
-            </p>
+            <p className="text-muted text-sm">{t('channels.checkText')}</p>
           </div>
           <JobStatus job={check} />
           {check.data && !check.isPending && (
@@ -104,12 +114,12 @@ export function FollowingTab() {
             {shown.map(({ watched, channel }) => (
               <li
                 key={watched.id}
-                className="border-line bg-surface grid grid-cols-[1fr_12rem_auto] items-center gap-4 rounded-lg border p-4"
+                className="border-line bg-surface shadow-lift grid grid-cols-[1fr_11rem_auto] items-center gap-5 rounded-2xl border p-5"
               >
                 <div>
                   <Link
                     to={`/channels/${watched.channel_id}`}
-                    className="font-medium break-all hover:underline"
+                    className="text-lg font-semibold break-words hover:underline"
                   >
                     {channel?.title ?? watched.channel_id}
                   </Link>
@@ -124,6 +134,9 @@ export function FollowingTab() {
                   </p>
                 </div>
                 <TextField
+                  hideLabel
+                  className="text-sm"
+                  placeholder={t('channels.groupExample')}
                   label={t('channels.group')}
                   defaultValue={watched.group_name}
                   onBlur={(event) => {

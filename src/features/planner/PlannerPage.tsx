@@ -1,12 +1,14 @@
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import { useFormat, useRecords } from '../../app/hooks'
 import { useAction } from '../../app/queries'
+import { PageHeader } from '../../components/PageHeader'
 import { SaveFile } from '../../components/SaveFile'
 import { EmptyState, ErrorState, ErrorText, Loading } from '../../components/states'
 import { Tabs } from '../../components/Tabs'
-import { Button, PageTitle } from '../../components/ui'
+import { Button } from '../../components/ui'
 import { draftsToCalendar } from '../../core/export'
 import { addDays, addMonths, dayOf, monthDays, weekDays } from '../../core/planner'
 import { records, type Draft } from '../../core/records'
@@ -17,11 +19,19 @@ const tabs = { calendar: CalendarTab, drafts: DraftsTab, transcripts: Transcript
 export function PlannerPage() {
   const { t } = useTranslation()
   const { tab = '' } = useParams()
+  const drafts = useRecords('drafts').data
   const Tab = tabs[tab as keyof typeof tabs]
   if (!Tab) return <Navigate to="/planner/calendar" replace />
   return (
     <>
-      <PageTitle>{t('nav.planner')}</PageTitle>
+      <PageHeader
+        section="plan"
+        title={t('nav.planner')}
+        intro={t('planner.intro')}
+        steps={[t('planner.how1'), t('planner.how2'), t('planner.how3')]}
+        showSteps={drafts?.length === 0}
+        action={tab !== 'transcripts' && <NewDraft />}
+      />
       <Tabs
         label={t('planner.tabs.label')}
         tabs={(['calendar', 'drafts', 'transcripts'] as const).map((name) => ({
@@ -34,16 +44,16 @@ export function PlannerPage() {
   )
 }
 
-function NewDraft({ day }: { day?: string }) {
+function NewDraft() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const add = useAction(async () => {
-    const [id] = await records.save('drafts', [{ fields: { title: '', planned_at: day ?? null } }])
+    const [id] = await records.save('drafts', [{ fields: { title: '', planned_at: null } }])
     await navigate(`/planner/draft/${id}`)
   })
   return (
     <>
-      <Button disabled={add.isPending} onClick={() => add.mutate()}>
+      <Button icon={Plus} disabled={add.isPending} onClick={() => add.mutate()}>
         {t('planner.new')}
       </Button>
       {add.isError && <ErrorText error={add.error} />}
@@ -83,22 +93,35 @@ function CalendarTab() {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center gap-3">
-        <Button look="secondary" onClick={() => step(-1)}>
-          {t('planner.previous')}
-        </Button>
-        <Button look="secondary" onClick={() => setDay(today)}>
-          {t('planner.today')}
-        </Button>
-        <Button look="secondary" onClick={() => step(1)}>
-          {t('planner.next')}
-        </Button>
-        <h2 className="me-auto text-lg font-semibold">
+        <h2 className="me-auto text-2xl font-semibold">
           {format({ month: 'long', year: 'numeric' })(day)}
         </h2>
+        <Button
+          look="secondary"
+          size="small"
+          icon={ChevronLeft}
+          className="px-2"
+          title={t('planner.previous')}
+          aria-label={t('planner.previous')}
+          onClick={() => step(-1)}
+        />
+        <Button look="secondary" size="small" onClick={() => setDay(today)}>
+          {t('planner.today')}
+        </Button>
+        <Button
+          look="secondary"
+          size="small"
+          icon={ChevronRight}
+          className="px-2"
+          title={t('planner.next')}
+          aria-label={t('planner.next')}
+          onClick={() => step(1)}
+        />
         {(['week', 'month'] as const).map((name) => (
           <Button
             key={name}
             look="secondary"
+            size="small"
             aria-pressed={view === name}
             className="aria-pressed:border-accent aria-pressed:bg-selected"
             onClick={() => setView(name)}
@@ -106,7 +129,6 @@ function CalendarTab() {
             {t(`planner.${name}`)}
           </Button>
         ))}
-        <NewDraft />
       </div>
       <div>
         <div className="text-muted grid grid-cols-7 pb-1 text-sm" aria-hidden>
@@ -116,12 +138,12 @@ function CalendarTab() {
             </span>
           ))}
         </div>
-        <ol className="border-line grid grid-cols-7 border-s border-t">
+        <ol className="border-line shadow-lift grid grid-cols-7 overflow-hidden rounded-2xl border">
           {days.map((name) => (
             <li
               key={name}
               aria-label={full(name)}
-              className={`border-line min-h-24 border-e border-b p-2 text-sm ${
+              className={`border-line min-h-24 border-e border-b p-2 text-sm nth-[7n]:border-e-0 ${
                 name === today
                   ? 'bg-selected'
                   : view === 'month' && name.slice(0, 7) !== day.slice(0, 7)
@@ -134,7 +156,10 @@ function CalendarTab() {
                 {drafts.data
                   .filter((draft) => draft.planned_at === name)
                   .map((draft) => (
-                    <li key={draft.id} className="bg-hover rounded px-1.5 py-1 font-medium">
+                    <li
+                      key={draft.id}
+                      className="bg-plan text-on-plan rounded-lg px-2 py-1 font-semibold"
+                    >
                       <DraftLink draft={draft} />
                     </li>
                   ))}
@@ -143,20 +168,21 @@ function CalendarTab() {
           ))}
         </ol>
       </div>
-      <section>
-        <h2 className="mb-2 font-semibold">{t('planner.noDate')}</h2>
-        {undated.length === 0 ? (
-          <p className="text-muted">{t('planner.noDateNone')}</p>
-        ) : (
-          <ul className="ms-5 list-disc">
+      {undated.length > 0 && (
+        <section>
+          <h2 className="mb-2 font-semibold">{t('planner.noDate')}</h2>
+          <div className="flex flex-wrap gap-2">
             {undated.map((draft) => (
-              <li key={draft.id}>
+              <span
+                key={draft.id}
+                className="border-line bg-surface rounded-full border px-4 py-1.5 font-medium"
+              >
                 <DraftLink draft={draft} />
-              </li>
+              </span>
             ))}
-          </ul>
-        )}
-      </section>
+          </div>
+        </section>
+      )}
       <SaveFile
         name="openniche-calendar"
         kind="ics"
@@ -178,20 +204,17 @@ function DraftsTab() {
     return <ErrorState error={drafts.error} onRetry={() => void drafts.refetch()} />
   }
   return (
-    <div className="flex flex-col items-start gap-5">
-      <NewDraft />
+    <div>
       {drafts.data.length === 0 ? (
-        <div className="w-full">
-          <EmptyState title={t('planner.emptyTitle')} text={t('planner.emptyText')} />
-        </div>
+        <EmptyState section="plan" title={t('planner.emptyTitle')} text={t('planner.emptyText')} />
       ) : (
-        <ul className="border-line bg-surface w-full rounded-lg border">
+        <ul className="border-line bg-surface shadow-lift rounded-2xl border">
           {drafts.data.map((draft) => (
             <li
               key={draft.id}
-              className="border-line flex justify-between gap-4 border-b px-4 py-3 last:border-0"
+              className="border-line flex justify-between gap-4 border-b px-5 py-4 last:border-0"
             >
-              <span className="font-medium">
+              <span className="font-semibold">
                 <DraftLink draft={draft} />
               </span>
               <span className="text-muted whitespace-nowrap">

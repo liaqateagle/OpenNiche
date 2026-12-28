@@ -7,7 +7,7 @@ You need a Google account. YouTube gives every project a free daily limit: 100 s
 3. Open [Credentials](https://console.cloud.google.com/apis/credentials), press **Create credentials**, then **API key**.
 4. Under **API restrictions**, choose only **YouTube Data API v3**. If someone finds your key, they cannot use it for other Google services.
 5. Leave **Application restrictions** on **None**. The other choices are for websites and phone apps, and would block OpenNiche.
-6. Copy the key. In OpenNiche, paste it in the welcome steps or under **Settings → YouTube**, and press **Test and save**.
+6. Copy the key. In OpenNiche, paste it in the welcome steps or under **Settings → YouTube**, and press **Check and save**.
 
 Google may show its pages differently over time. The names of the buttons usually stay close to these.
 

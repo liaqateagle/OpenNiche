@@ -39,13 +39,16 @@ export function TranscriptsTab() {
   return (
     <div className="flex flex-col gap-6">
       <form
-        className="border-line bg-surface flex flex-col gap-4 rounded-lg border p-5"
+        className="border-line bg-surface shadow-lift flex flex-col gap-4 rounded-2xl border p-6"
         onSubmit={(event) => {
           event.preventDefault()
           add.mutate()
         }}
       >
-        <p>{t('planner.transcriptText')}</p>
+        <div>
+          <h2 className="text-xl font-semibold">{t('planner.transcriptHead')}</h2>
+          <p className="text-muted">{t('planner.transcriptText')}</p>
+        </div>
         <div className="grid grid-cols-2 gap-4">
           <TextField
             required
@@ -156,6 +159,7 @@ function TranscriptCard({ transcript, find }: { transcript: Transcript; find: st
         </AiButton>
         <ConfirmButton
           danger
+          size="small"
           label={t('common.delete')}
           question={t('planner.deleteTranscript')}
           onConfirm={() => remove.mutate()}

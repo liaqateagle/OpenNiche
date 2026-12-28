@@ -1,21 +1,24 @@
+import { Search } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { useKnown, useRecords } from '../../app/hooks'
 import { useAction } from '../../app/queries'
 import { ConfirmButton } from '../../components/ConfirmButton'
 import { EmptyState, ErrorState, ErrorText, Loading } from '../../components/states'
 import { Button, Card, Checkbox, Select, Tag, TextField } from '../../components/ui'
-import { Reload, VideoTable } from '../../components/VideoTable'
+import { VideoList } from '../../components/VideoList'
+import { Reload } from '../../components/VideoTable'
 import { toRows } from '../../core/filters'
 import { records, type SavedItem } from '../../core/records'
 import { toList } from '../../core/text'
+import { SelectionBar } from './SelectionBar'
 import { ThumbnailBoard } from './ThumbnailBoard'
 import { useOutliers } from './useOutliers'
-import { VideoActions } from './VideoActions'
 
 export function SavedTab() {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const items = useRecords('saved_items')
   const [text, setText] = useState('')
   const [folder, setFolder] = useState('*')
@@ -54,7 +57,13 @@ export function SavedTab() {
   if (items.isError) return <ErrorState error={items.error} onRetry={() => void items.refetch()} />
   if (known.isError) return <ErrorState error={known.error} onRetry={() => void known.refetch()} />
   if (saved.length === 0) {
-    return <EmptyState title={t('library.emptyTitle')} text={t('library.emptyText')} />
+    return (
+      <EmptyState section="saved" title={t('library.emptyTitle')} text={t('library.emptyText')}>
+        <Button icon={Search} onClick={() => void navigate('/library/search')}>
+          {t('nav.search')}
+        </Button>
+      </EmptyState>
+    )
   }
   if (board) {
     return (
@@ -106,15 +115,8 @@ export function SavedTab() {
       {rows.length + channels.length === 0 && <p>{t('library.nothingMatches')}</p>}
       {rows.length > 0 && (
         <section className="flex flex-col gap-4">
-          <h2 className="font-semibold">{t('library.videosTitle')}</h2>
-          <VideoActions
-            alreadySaved
-            rows={rows}
-            selected={selected}
-            onBoard={() => setBoard(true)}
-          />
           {outliers.panel}
-          <VideoTable
+          <VideoList
             rows={rows}
             selected={selected}
             onSelect={setSelected}
@@ -123,17 +125,26 @@ export function SavedTab() {
               {
                 name: 'note',
                 text: t('library.note'),
+                sortable: false,
                 value: () => null,
                 show: ({ video }) => <Notes item={byId.get(video.id)} />,
+                card: ({ video }) => <Notes item={byId.get(video.id)} />,
               },
             ]}
+          />
+          <SelectionBar
+            alreadySaved
+            rows={rows}
+            selected={selected}
+            onClear={() => setSelected(new Set())}
+            onBoard={() => setBoard(true)}
           />
         </section>
       )}
       {gone.length > 0 && <Reload ids={gone} />}
       {channels.length > 0 && (
         <section className="flex flex-col gap-3">
-          <h2 className="font-semibold">{t('library.channelsTitle')}</h2>
+          <h2 className="text-xl font-semibold">{t('library.channelsTitle')}</h2>
           <ul className="flex flex-col gap-3">
             {channels.map((channel) => (
               <li key={channel.id} className="flex items-start gap-3">
@@ -162,11 +173,11 @@ export function SavedTab() {
 }
 
 function Notes({ item }: { item?: SavedItem }) {
-  if (!item) return null
+  if (!item || !(item.note || item.folder || item.labels.length)) return null
   return (
-    <div className="flex max-w-56 flex-col items-end gap-1 text-end whitespace-normal">
+    <div className="flex max-w-56 flex-col gap-1 text-sm whitespace-normal">
       {item.note}
-      <span className="flex flex-wrap justify-end gap-1">
+      <span className="flex flex-wrap gap-1">
         {[item.folder, ...item.labels].filter(Boolean).map((name, index) => (
           <Tag key={index}>{name}</Tag>
         ))}
@@ -204,7 +215,7 @@ function EditSelected({ items, onDone }: { items: SavedItem[]; onDone: () => voi
     ),
   )
   return (
-    <Card title={t('library.editTitle')}>
+    <Card title={t('library.editTitle')} intro={t('library.editIntro')}>
       <form
         className="flex flex-col gap-4"
         onSubmit={(event) => {

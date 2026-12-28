@@ -1,6 +1,7 @@
+import { Plus, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { useRecords } from '../../app/hooks'
 import { useAction } from '../../app/queries'
 import { SaveFile } from '../../components/SaveFile'
@@ -12,6 +13,7 @@ import { nearlySame } from '../../core/text'
 
 export function BoardTab() {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const topics = useRecords('topics')
   const niches = useRecords('niches').data ?? []
   const [niche, setNiche] = useState('*')
@@ -50,40 +52,53 @@ export function BoardTab() {
         >
           <TextField
             className="min-w-56 flex-1"
-            label={t('topics.title')}
+            label={t('topics.addLabel')}
+            placeholder={t('topics.addExample')}
             maxLength={300}
             value={title}
             onChange={(event) => setTitle(event.target.value)}
           />
-          <Button type="submit" disabled={!title.trim() || add.isPending}>
+          <Button
+            type="submit"
+            look="secondary"
+            icon={Plus}
+            disabled={!title.trim() || add.isPending}
+          >
             {t('topics.add')}
           </Button>
         </form>
-        <Select
-          label={t('topics.filterNiche')}
-          value={niche}
-          onChange={(event) => setNiche(event.target.value)}
-          options={[
-            ['*', t('topics.allNiches')],
-            ['', t('topics.noNiche')],
-            ...niches.map((n) => [n.id, n.name] as const),
-          ]}
-        />
+        {niches.length > 0 && (
+          <Select
+            label={t('topics.showNiche')}
+            value={niche}
+            onChange={(event) => setNiche(event.target.value)}
+            options={[
+              ['*', t('topics.allNiches')],
+              ['', t('topics.noNiche')],
+              ...niches.map((n) => [n.id, n.name] as const),
+            ]}
+          />
+        )}
       </div>
       {add.isError && <ErrorText error={add.error} />}
       {move.isError && <ErrorText error={move.error} />}
       {topics.data.length === 0 ? (
-        <EmptyState title={t('topics.emptyTitle')} text={t('topics.emptyText')} />
+        <EmptyState section="idea" title={t('topics.emptyTitle')} text={t('topics.emptyText')}>
+          <Button icon={Sparkles} onClick={() => void navigate('/topics/new')}>
+            {t('topics.tabs.new')}
+          </Button>
+        </EmptyState>
       ) : (
         <>
-          <div className="grid auto-cols-[minmax(13rem,1fr)] grid-flow-col gap-3 overflow-x-auto pb-3">
+          <p className="text-muted">{t('topics.boardText')}</p>
+          <div className="-mx-6 grid auto-cols-[minmax(15rem,1fr)] grid-flow-col gap-4 overflow-x-auto px-6 pb-4">
             {topicStatuses.map((status) => {
               const cards = shown.filter((topic) => topic.status === status)
               return (
                 <section
                   key={status}
                   aria-label={t(`topics.status.${status}`)}
-                  className={`rounded-lg p-3 ${over === status ? 'bg-selected' : 'bg-hover'}`}
+                  className={`rounded-2xl p-3 ${over === status ? 'bg-selected' : 'bg-hover'}`}
                   onDragOver={(event) => {
                     event.preventDefault()
                     setOver(status)
@@ -96,7 +111,7 @@ export function BoardTab() {
                     if (topics.data.some((topic) => topic.id === id)) move.mutate({ id, status })
                   }}
                 >
-                  <h2 className="mb-3 font-medium">
+                  <h2 className="mb-3 px-1 font-semibold">
                     {t(`topics.status.${status}`)}{' '}
                     <span className="text-muted">{cards.length}</span>
                   </h2>
@@ -110,11 +125,11 @@ export function BoardTab() {
                           onDragStart={(event) =>
                             event.dataTransfer.setData('text/plain', String(topic.id))
                           }
-                          className="border-line bg-surface flex flex-col gap-2 rounded-md border p-3 text-sm"
+                          className="border-line bg-surface shadow-lift flex cursor-grab flex-col gap-2.5 rounded-xl border p-4"
                         >
                           <Link
                             to={`/topics/topic/${topic.id}`}
-                            className="font-medium hover:underline"
+                            className="leading-snug font-semibold hover:underline"
                           >
                             {topic.title}
                           </Link>
@@ -126,11 +141,14 @@ export function BoardTab() {
                             </p>
                           )}
                           {similar && (
-                            <p className="text-danger">{t('topics.similar', { title: similar })}</p>
+                            <p className="text-danger text-sm">
+                              {t('topics.similar', { title: similar })}
+                            </p>
                           )}
                           {/* The keyboard way to move a card. */}
                           <Select
                             hideLabel
+                            className="text-sm"
                             label={t('topics.move', { title: topic.title })}
                             value={topic.status}
                             onChange={(event) =>
