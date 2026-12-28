@@ -48,6 +48,8 @@ The users are normal people, many of them reading English as a second language. 
 - Show actions only when they can be used. Ticking videos opens `SelectionBar`; do not show rows of disabled buttons.
 - Plain words, no terms from the code: "searches left", not "quota"; "videos behind this", not "evidence"; "I like it", not "shortlist". Explain a needed word with `Hint` and in `HelpPage`.
 - A button says what happens: "Find videos", "Give me 10 ideas". Say what it costs next to it.
+- The app follows the way of a creator: my niche, my ideas, my videos (`src/core/flow.ts`). One button should do all steps that need no decision, such as `findMyNiches`. Doing steps by hand stays possible, but behind `More`.
+- Home shows one next step. A new feature must fit into this way or go under "Look around on YouTube".
 - Long tasks are steps, one on the screen at a time.
 - An empty page explains what will be there and offers the way to fill it.
 - Section colours belong to icons and call-out boxes. Use `demo.html`, `demo.html?new` and `demo.html?setup` to look at every state, in light and dark.

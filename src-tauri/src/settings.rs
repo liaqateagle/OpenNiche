@@ -55,6 +55,12 @@ fn rule(key: &str) -> Option<Rule> {
         "analytics" | "mcp" => Rule::Choice(&["off", "on"]),
         "notifications" => Rule::Choice(&["on", "off"]),
         // Hours of the day. The same hour twice means no quiet time.
+        // The niche of the creator's channel. 0 means none yet.
+        "my_niche" => Rule::Number {
+            min: 0,
+            max: u32::MAX,
+            default: 0,
+        },
         "quiet_from" => Rule::Number {
             min: 0,
             max: 23,
@@ -117,6 +123,7 @@ fn names() -> impl Iterator<Item = String> {
         "analytics",
         "mcp",
         "notifications",
+        "my_niche",
         "quiet_from",
         "quiet_to",
         "search_days",

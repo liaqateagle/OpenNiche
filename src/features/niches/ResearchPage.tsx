@@ -1,15 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
-import { Check, Plus, Search, Sparkles, ThumbsDown, ThumbsUp, Trash2, Undo2 } from 'lucide-react'
+import { Check, Lightbulb, Plus, Search, Sparkles, ThumbsDown, Trash2, Undo2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import {
-  toAiVideo,
   useAi,
   useAnalyticsOn,
   useFormat,
   useJob,
   useKnownRows,
+  useMyNiche,
   useRecord,
   useRecords,
 } from '../../app/hooks'
@@ -21,25 +21,22 @@ import { SaveFile } from '../../components/SaveFile'
 import { ErrorState, ErrorText, Loading } from '../../components/states'
 import { Button, Checkbox, List, More, Tag, TextField } from '../../components/ui'
 import { VideoList } from '../../components/VideoList'
-import { expandSearches, findNiches, type CreatorProfile } from '../../core/ai/tasks'
+import { expandSearches } from '../../core/ai/tasks'
 import { backend, toBackendError } from '../../core/backend'
 import { projectToFile } from '../../core/export'
 import type { VideoRow } from '../../core/filters'
 import {
-  asJson,
-  depths,
-  nicheDetailsSchema,
-  records,
-  type Niche,
-  type Project,
-  type ProjectDetails,
-} from '../../core/records'
+  chooseNiche,
+  ENOUGH_VIDEOS,
+  saveProjectDetails,
+  searchForProject,
+  sortIntoNiches,
+  toProfile,
+} from '../../core/flow'
+import { depths, records, type Niche, type Project } from '../../core/records'
 import { AiButton, AiLabel } from '../ai/AiGate'
 import { Phrases } from './Estimates'
 import { NicheCompare } from './NicheCompare'
-
-/** Fewer videos than this give no good niches. */
-const ENOUGH = 20
 
 const stages = ['searches', 'videos', 'niches'] as const
 type Stage = (typeof stages)[number]
@@ -59,22 +56,6 @@ export function ResearchPage() {
   if (!project || !niches.data || !videos.data) return <Loading />
   return <Research key={id} project={project} niches={niches.data} videoIds={videos.data} />
 }
-
-const toProfile = ({ goal, region, details }: Project): CreatorProfile => ({
-  interest: goal,
-  style: details.style,
-  ...(region && { region }),
-  ...(details.audience && { audience: details.audience }),
-  ...(details.budget && { budget: details.budget }),
-  ...(details.skills && { skills: details.skills }),
-  ...(details.timePerWeek && { timePerWeek: details.timePerWeek }),
-  ...(details.avoid && { avoid: details.avoid }),
-})
-
-const saveDetails = (project: Project, part: Partial<ProjectDetails>) =>
-  records.save('projects', [
-    { id: project.id, fields: { details: asJson({ ...project.details, ...part }) } },
-  ])
 
 /** One step on the screen at a time, each with one main button. */
 function Research({
@@ -212,38 +193,18 @@ function Searches({
     const count = depths[project.details.depth]
     const result = await expandSearches(toProfile(project), count, languages, options)
     setSearches(result.searches)
-    await saveDetails(project, { searches: result.searches })
+    await saveProjectDetails(project, { searches: result.searches })
   })
 
   const wanted = searches.map((s) => ({ ...s, text: s.text.trim() })).filter((s) => s.text)
   const collect = useJob(async (_: void, options) => {
     setProblems([])
-    await saveDetails(project, { searches: wanted })
+    await saveProjectDetails(project, { searches: wanted })
     let failed = 0
     for (const [index, { text }] of wanted.entries()) {
       try {
-        await backend.search(
-          {
-            query: text,
-            filters: {
-              pages: 1,
-              ...(project.region && { region: project.region }),
-              ...(project.language && { language: project.language }),
-            },
-            refresh: false,
-            project: project.id,
-          },
-          {
-            signal: options.signal,
-            // One search has one page here, so the searches are what is counted.
-            onProgress: (progress) =>
-              options.onProgress(
-                progress.step === 'searching'
-                  ? { step: 'searching', done: index, total: wanted.length }
-                  : progress,
-              ),
-          },
-        )
+        options.onProgress({ step: 'searching', done: index, total: wanted.length })
+        await searchForProject(project, text, options.signal)
       } catch (error) {
         // One search that fails does not lose the others.
         if (toBackendError(error).code === 'cancelled') throw error
@@ -365,40 +326,10 @@ function Videos({
   const { provider, languages } = useAi(project.language)
   const analytics = useAnalyticsOn()
   const [own, setOwn] = useState('')
-  const enough = rows.length >= ENOUGH
-  const find = useJob(async (_: void, options) => {
-    const result = await findNiches(
-      toProfile(project),
-      rows.map(toAiVideo),
-      provider,
-      languages,
-      options,
-    )
-    await records.save(
-      'niches',
-      result.niches.map((niche) => ({
-        fields: {
-          project_id: project.id,
-          name: niche.name,
-          description: niche.description,
-          audience: niche.audience,
-          reason: niche.fit,
-          source: 'ai',
-          details: asJson(nicheDetailsSchema.parse(niche)),
-        },
-        evidence: niche.evidence,
-      })),
-    )
-    const run = {
-      at: new Date().toISOString(),
-      provider: result.provider,
-      model: result.model,
-      promptVersion: result.promptVersion,
-      ...result.coverage,
-      found: result.niches.length,
-    }
-    await saveDetails(project, { runs: [run, ...project.details.runs].slice(0, 20) })
-  })
+  const enough = rows.length >= ENOUGH_VIDEOS
+  const find = useJob((_: void, options) =>
+    sortIntoNiches(project, rows, { provider, languages }, options),
+  )
   const add = useAction(() =>
     records.save('niches', [{ fields: { project_id: project.id, name: own.trim() } }]),
   )
@@ -464,6 +395,7 @@ function Review({
   onMore: () => void
 }) {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const format = useFormat()
   const topics = useRecords('topics').data ?? []
   const [selected, setSelected] = useState<number[]>([])
@@ -472,6 +404,12 @@ function Review({
   const setStatus = useAction((row: { id: number; status: Niche['status'] }) =>
     records.save('niches', [{ id: row.id, fields: { status: row.status } }]),
   )
+  const { niche: mine } = useMyNiche()
+  const choose = useAction(async (id: number) => {
+    await chooseNiche(id)
+    // The next thing a creator wants is ideas, so they are made right away.
+    await navigate('/topics/find', { state: { niche: id, auto: true } })
+  })
   const merge = useAction(async (parts: Niche[]) => {
     const [first, ...others] = parts
     if (!first) return
@@ -508,13 +446,14 @@ function Review({
     <section className="flex flex-col gap-6">
       <StageText title={t('niches.reviewTitle')} text={t('niches.reviewText')} />
       {setStatus.isError && <ErrorText error={setStatus.error} />}
+      {choose.isError && <ErrorText error={choose.error} />}
       {merge.isError && <ErrorText error={merge.error} />}
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(20rem,1fr))] gap-5">
         {shown.map((niche) => (
           <li
             key={niche.id}
             className={`bg-surface shadow-lift flex flex-col gap-3 rounded-2xl border-2 p-5 ${
-              niche.status === 'shortlisted' ? 'border-accent' : 'border-line'
+              mine?.id === niche.id ? 'border-accent' : 'border-line'
             } ${niche.status === 'rejected' ? 'border-dashed' : ''}`}
           >
             <div className="flex items-start justify-between gap-3">
@@ -523,7 +462,7 @@ function Review({
                   {niche.name}
                 </Link>
               </h3>
-              {niche.status !== 'new' && <Tag>{t(`niches.status.${niche.status}`)}</Tag>}
+              {mine?.id === niche.id && <Tag>{t('niches.mine')}</Tag>}
             </div>
             <p>{niche.description}</p>
             {niche.audience && (
@@ -535,63 +474,68 @@ function Review({
               {t('aiTest.evidence', { count: niche.evidence.length })}
             </p>
             <div className="mt-auto flex flex-wrap items-center gap-1 pt-2">
-              {niche.status === 'new' ? (
-                <>
-                  <Button
-                    look="secondary"
-                    size="small"
-                    icon={ThumbsUp}
-                    aria-label={`${t('niches.shortlist')}: ${niche.name}`}
-                    onClick={() => setStatus.mutate({ id: niche.id, status: 'shortlisted' })}
-                  >
-                    {t('niches.shortlist')}
-                  </Button>
-                  <Button
-                    look="quiet"
-                    size="small"
-                    icon={ThumbsDown}
-                    aria-label={`${t('niches.reject')}: ${niche.name}`}
-                    onClick={() => setStatus.mutate({ id: niche.id, status: 'rejected' })}
-                  >
-                    {t('niches.reject')}
-                  </Button>
-                </>
+              {mine?.id === niche.id ? (
+                <Button
+                  size="small"
+                  icon={Lightbulb}
+                  onClick={() => void navigate('/topics/find', { state: { niche: niche.id } })}
+                >
+                  {t('niches.findTopics')}
+                </Button>
               ) : (
                 <Button
-                  look="quiet"
                   size="small"
-                  icon={Undo2}
-                  onClick={() => setStatus.mutate({ id: niche.id, status: 'new' })}
+                  icon={Check}
+                  aria-label={`${t('niches.choose')}: ${niche.name}`}
+                  disabled={choose.isPending}
+                  onClick={() => choose.mutate(niche.id)}
                 >
-                  {t('niches.restore')}
+                  {t('niches.choose')}
                 </Button>
               )}
               <Link
                 to={`/niches/${niche.id}`}
                 aria-label={`${t('niches.openNiche')}: ${niche.name}`}
-                className="text-accent hover:bg-hover ms-auto rounded-lg px-3 py-1.5 text-sm font-semibold"
+                className="text-accent hover:bg-hover rounded-lg px-3 py-1.5 text-sm font-semibold"
               >
                 {t('niches.openNiche')}
               </Link>
             </div>
-            {niches.length > 1 && (
-              <label className="border-line text-muted flex items-center gap-2 border-t pt-3 text-sm">
-                <input
-                  type="checkbox"
-                  className="accent-accent size-4"
-                  aria-label={t('niches.select', { name: niche.name })}
-                  checked={selected.includes(niche.id)}
-                  onChange={(event) =>
-                    setSelected(
-                      event.target.checked
-                        ? [...selected, niche.id]
-                        : selected.filter((id) => id !== niche.id),
-                    )
-                  }
-                />
-                {t('niches.tick')}
-              </label>
-            )}
+            <div className="border-line flex min-h-12 items-center justify-between border-t pt-2">
+              {niches.length > 1 && (
+                <label className="text-muted flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    className="accent-accent size-4"
+                    aria-label={t('niches.select', { name: niche.name })}
+                    checked={selected.includes(niche.id)}
+                    onChange={(event) =>
+                      setSelected(
+                        event.target.checked
+                          ? [...selected, niche.id]
+                          : selected.filter((id) => id !== niche.id),
+                      )
+                    }
+                  />
+                  {t('niches.tick')}
+                </label>
+              )}
+              <Button
+                look="quiet"
+                size="small"
+                className="ms-auto"
+                icon={niche.status === 'rejected' ? Undo2 : ThumbsDown}
+                aria-label={`${t(niche.status === 'rejected' ? 'niches.restore' : 'niches.reject')}: ${niche.name}`}
+                onClick={() =>
+                  setStatus.mutate({
+                    id: niche.id,
+                    status: niche.status === 'rejected' ? 'new' : 'rejected',
+                  })
+                }
+              >
+                {t(niche.status === 'rejected' ? 'niches.restore' : 'niches.reject')}
+              </Button>
+            </div>
           </li>
         ))}
       </ul>

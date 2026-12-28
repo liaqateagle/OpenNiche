@@ -1,9 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { AiVideo, Languages } from '../core/ai/tasks'
+import type { Languages } from '../core/ai/tasks'
 import { backend, modelOf, type JobOptions, type Progress } from '../core/backend'
-import type { VideoRow } from '../core/filters'
 import { toRows } from '../core/filters'
 import { records, type TableName } from '../core/records'
 import { useAction, useSettings } from './queries'
@@ -107,12 +106,15 @@ export function useAi(contentLanguage?: string | null) {
   }
 }
 
-export const useAnalyticsOn = () => useSettings().data?.analytics === 'on'
+/** The niche that the creator chose for the channel, if it still exists. */
+export function useMyNiche() {
+  const settings = useSettings()
+  const niches = useRecords('niches')
+  const id = Number(settings.data?.my_niche ?? 0)
+  return {
+    niche: niches.data?.find((niche) => niche.id === id),
+    isPending: settings.isPending || niches.isPending,
+  }
+}
 
-export const toAiVideo = ({ video, channel }: VideoRow): AiVideo => ({
-  id: video.id,
-  title: video.title,
-  channel: channel?.title ?? '',
-  date: video.publishedAt?.slice(0, 10) ?? '',
-  description: video.description,
-})
+export const useAnalyticsOn = () => useSettings().data?.analytics === 'on'

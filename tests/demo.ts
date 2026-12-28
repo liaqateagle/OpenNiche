@@ -1,5 +1,7 @@
 /** The app in a normal browser, with made-up data and no keys: `npm run demo`. */
 import { nicheDetailsSchema } from '../src/core/records'
+import type { AiTask } from '../src/core/backend'
+import { aiAnswers } from './aiAnswers'
 import { startFakeBackend } from './fakeBackend'
 import { channels, videos } from './sampleData'
 
@@ -57,6 +59,19 @@ const today = new Date()
 const day = (offset: number) =>
   new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset).toLocaleDateString('sv')
 
+// Slow enough to see what the app shows while it works.
+const wait = () => new Promise((done) => setTimeout(done, 900))
+state.handlers.ai_ask = async ({ task }) => {
+  await wait()
+  return {
+    text: JSON.stringify(aiAnswers[(task as AiTask).name]),
+    provider: 'groq',
+    model: 'demo-model',
+    inputTokens: 1200,
+    outputTokens: 300,
+  }
+}
+state.settings.my_niche = '1'
 state.tables = {
   projects: [
     {
@@ -151,6 +166,7 @@ function draft(id: number, title: string, planned_at: string | null) {
 if (location.search) {
   state.tables = {}
   state.projectVideos = {}
+  state.settings.my_niche = '0'
 }
 if (location.search === '?setup') {
   state.settings.onboarding = 'pending'

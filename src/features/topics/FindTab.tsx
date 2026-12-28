@@ -1,15 +1,16 @@
 import { useQuery } from '@tanstack/react-query'
-import { Bookmark } from 'lucide-react'
-import { useState } from 'react'
+import { Bookmark, Clapperboard } from 'lucide-react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { toAiVideo, useAi, useJob, useKnownRows, useRecords } from '../../app/hooks'
+import { useAi, useJob, useKnownRows, useMyNiche, useRecords } from '../../app/hooks'
 import { useAction } from '../../app/queries'
 import { ErrorText, SuccessText } from '../../components/states'
 import { Button, Choice, More, Select, TextField } from '../../components/ui'
 import { Evidence } from '../../components/VideoTable'
 import { findTopics, type TopicRequest } from '../../core/ai/tasks'
 import { backend } from '../../core/backend'
+import { startVideo, toAiVideo } from '../../core/flow'
 import { asJson, records } from '../../core/records'
 import { nearlySame } from '../../core/text'
 import { AiButton, AiLabel } from '../ai/AiGate'
@@ -21,6 +22,8 @@ interface Start {
   /** Videos chosen on another screen, such as a channel page. */
   videos?: string[]
   keyword?: string
+  /** Start at once, when the user already said "yes" on another screen. */
+  auto?: boolean
 }
 
 export function FindTab() {
@@ -31,17 +34,19 @@ export function FindTab() {
   const projects = useRecords('projects').data ?? []
   const saved = useRecords('topics').data ?? []
   const [from, setFrom] = useState(start.keyword ? 'keyword' : 'niche')
-  const [nicheId, setNicheId] = useState(String(start.niche ?? ''))
+  const { niche: mine } = useMyNiche()
+  const [chosenNiche, setNicheId] = useState(String(start.niche ?? ''))
+  const nicheId = chosenNiche || String(mine?.id ?? '')
+  const [changing, setChanging] = useState(false)
   const [keyword, setKeyword] = useState(start.keyword ?? '')
   const [count, setCount] = useState<TopicRequest['count']>(10)
   const [format, setFormat] = useState('')
   const [level, setLevel] = useState('any')
   const [timing, setTiming] = useState('any')
-  const [selected, setSelected] = useState<Set<number>>(new Set())
 
   const niche = from === 'niche' ? niches.find((n) => n.id === Number(nicheId)) : undefined
   const project = projects.find((p) => p.id === niche?.project_id)
-  const { provider, languages } = useAi(project?.language)
+  const { provider, languages, ready, noticeSeen } = useAi(project?.language)
 
   // The evidence first, then other videos of the same research.
   const more = useQuery({
@@ -65,7 +70,6 @@ export function FindTab() {
   const { rows } = useKnownRows(ids)
 
   const find = useJob(async (_: void, options) => {
-    setSelected(new Set())
     const result = await findTopics(
       {
         niche: niche?.name ?? keyword.trim(),
@@ -82,16 +86,30 @@ export function FindTab() {
       languages,
       options,
     )
-    setSelected(new Set(result.topics.keys()))
     return result
   })
+  // Runs once, as soon as the videos are here. The mark is removed, so that
+  // coming back to this page does not use the AI again.
+  const canRun = start.auto && rows.length >= MIN_VIDEOS && ready && noticeSeen && find.isIdle
+  const autoRun = useEffectEvent(() => {
+    void navigate('/topics/find', { replace: true, state: { niche: start.niche } })
+    find.mutate()
+  })
+  useEffect(() => {
+    if (canRun) autoRun()
+  }, [canRun])
+
   const topics = find.data?.topics ?? []
-  const keep = useAction(async () => {
-    await records.save(
+  /** The number of each idea that was saved, by its place in the list. */
+  const [kept, setKept] = useState<Record<number, number>>({})
+  const keep = useAction(async (indexes: number[]) => {
+    const wanted = indexes.filter((index) => !(index in kept))
+    const ids = await records.save(
       'topics',
-      topics
-        .filter((_, index) => selected.has(index))
-        .map((topic) => ({
+      wanted.flatMap((index) => {
+        const topic = topics[index]
+        if (!topic) return []
+        return {
           fields: {
             ...(niche && { niche_id: niche.id }),
             title: topic.title,
@@ -107,52 +125,83 @@ export function FindTab() {
             }),
           },
           evidence: topic.evidence,
-        })),
+        }
+      }),
     )
-    find.reset()
+    const all: Record<number, number> = {
+      ...kept,
+      ...Object.fromEntries(wanted.map((index, i) => [index, ids[i] ?? 0])),
+    }
+    setKept(all)
+    return all
   })
+  const make = useAction(async (index: number) => {
+    const all = await keep.mutateAsync([index])
+    const topic = (await records.list('topics')).find((item) => item.id === all[index])
+    if (topic) await navigate(`/planner/draft/${await startVideo(topic)}`)
+  })
+  const run = () => {
+    setKept({})
+    find.mutate()
+  }
 
   return (
     <div className="flex flex-col gap-6">
       <div className="border-line bg-surface shadow-lift flex flex-col gap-6 rounded-2xl border p-7">
-        <Choice
-          label={t('topics.from')}
-          name="from"
-          value={from}
-          onChange={setFrom}
-          options={[
-            { value: 'niche', title: t('topics.fromNiche'), text: t('topics.fromNicheText') },
-            { value: 'keyword', title: t('topics.fromKeyword'), text: t('topics.keywordNote') },
-          ]}
-        />
-        {from === 'niche' ? (
-          niches.length === 0 ? (
-            <p>
-              {t('topics.noNiches')}{' '}
-              <Link to="/niches" className="text-accent font-medium underline underline-offset-3">
-                {t('nav.niches')}
-              </Link>
+        {niche && from === 'niche' && !changing ? (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <p className="text-lg">
+              {t('topics.forNiche')} <span className="font-semibold">{niche.name}</span>
             </p>
-          ) : (
-            <Select
-              label={t('topics.whichNiche')}
-              value={nicheId}
-              onChange={(event) => setNicheId(event.target.value)}
+            <Button look="quiet" size="small" onClick={() => setChanging(true)}>
+              {t('topics.changeNiche')}
+            </Button>
+          </div>
+        ) : (
+          <>
+            <Choice
+              label={t('topics.from')}
+              name="from"
+              value={from}
+              onChange={setFrom}
               options={[
-                ['', t('topics.chooseNiche')],
-                ...niches
-                  .filter((n) => n.status !== 'rejected')
-                  .map((n) => [n.id, n.name] as const),
+                { value: 'niche', title: t('topics.fromNiche'), text: t('topics.fromNicheText') },
+                { value: 'keyword', title: t('topics.fromKeyword'), text: t('topics.keywordNote') },
               ]}
             />
-          )
-        ) : (
-          <TextField
-            label={t('topics.keyword')}
-            placeholder={t('library.placeholder')}
-            value={keyword}
-            onChange={(event) => setKeyword(event.target.value)}
-          />
+            {from === 'niche' ? (
+              niches.length === 0 ? (
+                <p>
+                  {t('topics.noNiches')}{' '}
+                  <Link
+                    to="/niches"
+                    className="text-accent font-medium underline underline-offset-3"
+                  >
+                    {t('nav.niches')}
+                  </Link>
+                </p>
+              ) : (
+                <Select
+                  label={t('topics.whichNiche')}
+                  value={nicheId}
+                  onChange={(event) => setNicheId(event.target.value)}
+                  options={[
+                    ['', t('topics.chooseNiche')],
+                    ...niches
+                      .filter((n) => n.status !== 'rejected')
+                      .map((n) => [n.id, n.name] as const),
+                  ]}
+                />
+              )
+            ) : (
+              <TextField
+                label={t('topics.keyword')}
+                placeholder={t('library.placeholder')}
+                value={keyword}
+                onChange={(event) => setKeyword(event.target.value)}
+              />
+            )}
+          </>
         )}
         <More label={t('library.more')}>
           <div className="grid grid-cols-2 gap-4">
@@ -193,7 +242,7 @@ export function FindTab() {
           </div>
         </More>
         <div className="flex flex-col gap-2">
-          <AiButton job={find} onRun={() => find.mutate()} disabled={rows.length < MIN_VIDEOS}>
+          <AiButton job={find} onRun={run} disabled={rows.length < MIN_VIDEOS}>
             {t('topics.find', { count })}
           </AiButton>
           {(niche || keyword.trim()) && (
@@ -206,54 +255,80 @@ export function FindTab() {
         </div>
       </div>
 
-      {keep.isSuccess && topics.length === 0 && (
-        <div className="flex flex-wrap items-center gap-4">
-          <SuccessText>{t('topics.kept')}</SuccessText>
-          <Button look="secondary" onClick={() => void navigate('/topics/board')}>
-            {t('topics.toBoard')}
-          </Button>
-        </div>
-      )}
       {topics.length > 0 && !find.isPending && (
         <section className="flex flex-col gap-4">
-          <div>
-            <h2 className="text-2xl font-semibold">{t('topics.resultTitle')}</h2>
-            <p className="text-muted">{t('topics.resultText')}</p>
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="text-2xl font-semibold">{t('topics.resultTitle')}</h2>
+              <p className="text-muted">{t('topics.resultText')}</p>
+            </div>
+            {Object.keys(kept).length < topics.length ? (
+              <Button
+                look="secondary"
+                size="small"
+                icon={Bookmark}
+                disabled={keep.isPending}
+                onClick={() => keep.mutate([...topics.keys()])}
+              >
+                {t('topics.keepAll')}
+              </Button>
+            ) : (
+              <Button look="secondary" size="small" onClick={() => void navigate('/topics/board')}>
+                {t('topics.toBoard')}
+              </Button>
+            )}
           </div>
           <AiLabel coverage={find.data?.coverage} />
+          {keep.isError && <ErrorText error={keep.error} />}
+          {make.isError && <ErrorText error={make.error} />}
           <ul className="flex flex-col gap-4">
             {topics.map((topic, index) => {
               const similar = nearlySame(topic.title, [
-                ...saved.map((other) => other.title),
+                ...saved.filter((other) => other.id !== kept[index]).map((other) => other.title),
                 ...rows.map(({ video }) => video.title),
               ])[0]
               return (
                 <li
                   key={index}
-                  className="border-line bg-surface shadow-lift has-checked:border-accent rounded-2xl border-2 p-5"
+                  className="border-line bg-surface shadow-lift flex flex-col gap-3 rounded-2xl border p-6"
                 >
-                  <label className="flex items-start gap-3">
-                    <input
-                      type="checkbox"
-                      className="accent-accent mt-1 size-5 shrink-0"
-                      aria-label={t('topics.keepOne', { title: topic.title })}
-                      checked={selected.has(index)}
-                      onChange={(event) => {
-                        const next = new Set(selected)
-                        if (event.target.checked) next.add(index)
-                        else next.delete(index)
-                        setSelected(next)
-                      }}
-                    />
-                    <span className="font-display text-lg leading-snug font-semibold">
-                      {topic.title}
-                    </span>
-                  </label>
-                  {similar && (
-                    <p className="text-danger mt-1">{t('topics.similar', { title: similar })}</p>
-                  )}
-                  <p className="ms-8 mt-1">{topic.angle}</p>
-                  <div className="ms-8 mt-2">
+                  <div>
+                    <h3 className="text-xl leading-snug font-semibold">{topic.title}</h3>
+                    <p className="mt-1">{topic.angle}</p>
+                    {similar && (
+                      <p className="text-danger mt-1 text-sm">
+                        {t('topics.similar', { title: similar })}
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      size="small"
+                      icon={Clapperboard}
+                      disabled={make.isPending}
+                      aria-label={`${t('topics.make')}: ${topic.title}`}
+                      onClick={() => make.mutate(index)}
+                    >
+                      {t('topics.make')}
+                    </Button>
+                    {index in kept ? (
+                      <span className="px-3">
+                        <SuccessText>{t('topics.kept')}</SuccessText>
+                      </span>
+                    ) : (
+                      <Button
+                        look="quiet"
+                        size="small"
+                        icon={Bookmark}
+                        disabled={keep.isPending}
+                        aria-label={`${t('topics.keep')}: ${topic.title}`}
+                        onClick={() => keep.mutate([index])}
+                      >
+                        {t('topics.keep')}
+                      </Button>
+                    )}
+                  </div>
+                  <div>
                     <More label={t('topics.details')}>
                       <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-2">
                         {(
@@ -278,19 +353,6 @@ export function FindTab() {
               )
             })}
           </ul>
-          {keep.isError && <ErrorText error={keep.error} />}
-          <div className="border-accent bg-surface shadow-lift sticky bottom-4 flex items-center gap-4 rounded-2xl border-2 p-4">
-            <p className="me-auto font-semibold">
-              {t('selection.count', { count: selected.size })}
-            </p>
-            <Button
-              icon={Bookmark}
-              disabled={selected.size === 0 || keep.isPending}
-              onClick={() => keep.mutate()}
-            >
-              {t('topics.keep')}
-            </Button>
-          </div>
         </section>
       )}
     </div>

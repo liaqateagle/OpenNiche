@@ -17,24 +17,25 @@ interface Item {
   also?: string[]
 }
 
-const groups: { title?: 'ideas' | 'youtube' | 'make'; items: Item[] }[] = [
+const groups: { title?: 'channel' | 'youtube'; items: Item[] }[] = [
   { items: [{ to: '/', key: 'home', section: 'home' }] },
   {
-    title: 'ideas',
+    // The way of a creator, in order.
+    title: 'channel',
     items: [
       { to: '/niches', key: 'niches', section: 'niche' },
       { to: '/topics', key: 'topics', section: 'idea' },
+      { to: '/planner', key: 'planner', section: 'plan' },
     ],
   },
   {
     title: 'youtube',
     items: [
       { to: '/library/search', key: 'search', section: 'search', also: ['/library/searches'] },
-      { to: '/library/saved', key: 'saved', section: 'saved' },
       { to: '/channels', key: 'channels', section: 'channel' },
+      { to: '/library/saved', key: 'saved', section: 'saved' },
     ],
   },
-  { title: 'make', items: [{ to: '/planner', key: 'planner', section: 'plan' }] },
 ]
 const bottom: Item[] = [
   { to: '/help', key: 'help', section: 'help' },

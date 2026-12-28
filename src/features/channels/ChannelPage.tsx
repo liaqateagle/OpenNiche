@@ -2,15 +2,7 @@ import { BellOff, BellPlus, Bookmark, ExternalLink, Lightbulb } from 'lucide-rea
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router'
-import {
-  toAiVideo,
-  useAi,
-  useAnalyticsOn,
-  useFormat,
-  useJob,
-  useKnown,
-  useRecords,
-} from '../../app/hooks'
+import { useAi, useAnalyticsOn, useFormat, useJob, useKnown, useRecords } from '../../app/hooks'
 import { useKept } from '../../app/memory'
 import { useAction } from '../../app/queries'
 import { PageHeader } from '../../components/PageHeader'
@@ -20,6 +12,7 @@ import { Button, Card, List, Select, Tag, TextArea } from '../../components/ui'
 import { VideoList } from '../../components/VideoList'
 import { summarizeChannel } from '../../core/ai/tasks'
 import { backend, type Channel } from '../../core/backend'
+import { toAiVideo } from '../../core/flow'
 import { toRows } from '../../core/filters'
 import { sponsorMentions } from '../../core/planner'
 import { records } from '../../core/records'

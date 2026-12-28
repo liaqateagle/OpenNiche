@@ -69,6 +69,7 @@ export function startFakeBackend(settings: Record<string, string> = {}) {
       analytics: 'off',
       mcp: 'off',
       notifications: 'on',
+      my_niche: '0',
       quiet_from: '22',
       quiet_to: '8',
       search_days: '0',

@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
-import { useFormat, useRecords } from '../../app/hooks'
+import { useRecords } from '../../app/hooks'
 import { useAction } from '../../app/queries'
 import { PageHeader } from '../../components/PageHeader'
 import { SaveFile } from '../../components/SaveFile'
@@ -11,17 +11,19 @@ import { Tabs } from '../../components/Tabs'
 import { Button } from '../../components/ui'
 import { draftsToCalendar } from '../../core/export'
 import { addDays, addMonths, dayOf, monthDays, weekDays } from '../../core/planner'
+import { nextPart } from '../../core/flow'
 import { records, type Draft } from '../../core/records'
 import { TranscriptsTab } from './TranscriptsTab'
+import { VideoCard } from './VideoCard'
 
-const tabs = { calendar: CalendarTab, drafts: DraftsTab, transcripts: TranscriptsTab }
+const tabs = { drafts: DraftsTab, calendar: CalendarTab, transcripts: TranscriptsTab }
 
 export function PlannerPage() {
   const { t } = useTranslation()
   const { tab = '' } = useParams()
   const drafts = useRecords('drafts').data
   const Tab = tabs[tab as keyof typeof tabs]
-  if (!Tab) return <Navigate to="/planner/calendar" replace />
+  if (!Tab) return <Navigate to="/planner/drafts" replace />
   return (
     <>
       <PageHeader
@@ -34,7 +36,7 @@ export function PlannerPage() {
       />
       <Tabs
         label={t('planner.tabs.label')}
-        tabs={(['calendar', 'drafts', 'transcripts'] as const).map((name) => ({
+        tabs={(['drafts', 'calendar', 'transcripts'] as const).map((name) => ({
           to: `/planner/${name}`,
           text: t(`planner.tabs.${name}`),
         }))}
@@ -197,32 +199,37 @@ function CalendarTab() {
 
 function DraftsTab() {
   const { t } = useTranslation()
-  const format = useFormat()
   const drafts = useRecords('drafts')
   if (drafts.isPending) return <Loading />
   if (drafts.isError) {
     return <ErrorState error={drafts.error} onRetry={() => void drafts.refetch()} />
   }
+  if (drafts.data.length === 0) {
+    return (
+      <EmptyState section="plan" title={t('planner.emptyTitle')} text={t('planner.emptyText')} />
+    )
+  }
+  const open = drafts.data.filter((draft) => nextPart(draft) !== undefined)
+  const done = drafts.data.filter((draft) => nextPart(draft) === undefined)
   return (
-    <div>
-      {drafts.data.length === 0 ? (
-        <EmptyState section="plan" title={t('planner.emptyTitle')} text={t('planner.emptyText')} />
-      ) : (
-        <ul className="border-line bg-surface shadow-lift rounded-2xl border">
-          {drafts.data.map((draft) => (
-            <li
-              key={draft.id}
-              className="border-line flex justify-between gap-4 border-b px-5 py-4 last:border-0"
-            >
-              <span className="font-semibold">
-                <DraftLink draft={draft} />
-              </span>
-              <span className="text-muted whitespace-nowrap">
-                {draft.planned_at ? format.date(draft.planned_at) : t('planner.noDate')}
-              </span>
-            </li>
-          ))}
-        </ul>
+    <div className="flex flex-col gap-8">
+      {(
+        [
+          ['planner.open', open],
+          ['planner.finished', done],
+        ] as const
+      ).map(
+        ([title, list]) =>
+          list.length > 0 && (
+            <section key={title}>
+              <h2 className="mb-3 text-xl font-semibold">{t(title)}</h2>
+              <div className="flex flex-col gap-4">
+                {list.map((draft) => (
+                  <VideoCard key={draft.id} draft={draft} />
+                ))}
+              </div>
+            </section>
+          ),
       )}
     </div>
   )

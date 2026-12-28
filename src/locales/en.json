@@ -2,63 +2,58 @@
   "nav": {
     "label": "Main menu",
     "skip": "Skip to content",
-    "ideas": "Get ideas",
-    "youtube": "Look at YouTube",
-    "make": "Make videos",
+    "youtube": "Look around on YouTube",
     "home": "Home",
-    "niches": "Find a niche",
-    "topics": "Video ideas",
+    "niches": "My niche",
+    "topics": "My ideas",
     "search": "Search YouTube",
     "saved": "Saved videos",
-    "channels": "Channels",
-    "planner": "Plan my videos",
+    "channels": "Other channels",
+    "planner": "My videos",
     "help": "Help",
     "settings": "Settings",
     "left": "{{left}} of {{limit}} searches left",
-    "leftHint": "YouTube gives you a free number of searches each day. It fills up again at midnight Pacific time. Looking at things you already loaded is always free."
+    "leftHint": "YouTube gives you a free number of searches each day. It fills up again at midnight Pacific time. Looking at things you already loaded is always free.",
+    "channel": "My channel"
   },
   "home": {
-    "title": "What will your next video be about?",
-    "intro": "OpenNiche looks at real YouTube videos and helps you decide what to make.",
-    "goals": "What do you want to do?",
-    "goal": {
-      "niche": "Find what my channel should be about",
-      "idea": "Get ideas for my next video",
+    "title": "What will your channel be about?",
+    "intro": "Three steps: find your niche, pick an idea, make the video. We help you with each one.",
+    "how1": "Find your niche: a small subject that people watch and you like.",
+    "how2": "Pick an idea: we suggest videos you could make.",
+    "how3": "Make the video: title, plan and script, one part at a time.",
+    "setupTitle": "First, a short setup",
+    "setupYoutube": "Connect YouTube with a free key, so that the app can look for videos.",
+    "setupAi": "Choose an AI. It finds the niches and ideas for you. Some are free.",
+    "setupButton": "Set up now",
+    "chooseTitle_one": "You found {{count}} niche. Is it the right one?",
+    "chooseTitle_other": "You found {{count}} niches. Which one do you want?",
+    "chooseButton": "Choose my niche",
+    "readyTitle": "What is your next video?",
+    "workTitle": "Let's finish your next video",
+    "myNiche": "Your niche:",
+    "videos": "Videos you are working on",
+    "allVideos_one": "See {{count}} video",
+    "allVideos_other": "See all {{count}} videos",
+    "ideas": "Ideas waiting for you",
+    "noIdeas": "Need more ideas?",
+    "getIdeas": "Give me 10 ideas",
+    "moreIdeas": "10 more ideas",
+    "allIdeas_one": "See {{count}} idea",
+    "allIdeas_other": "See all {{count}} ideas",
+    "explore": "Look for inspiration",
+    "tool": {
       "search": "See what works on YouTube",
-      "channel": "Learn from other channels",
-      "plan": "Plan and write a video"
+      "questions": "Find out what viewers ask",
+      "channel": "Learn from other channels"
     },
-    "goalText": {
-      "niche": "Tell us what you like. We show you small subjects that people really watch.",
-      "idea": "From your niche, from viewers' comments, or from another language.",
-      "search": "Search any subject and spot videos that did unusually well.",
-      "channel": "Follow channels like yours and see what they publish.",
-      "plan": "Title, script, checklist and a date in your calendar."
+    "toolText": {
+      "search": "Spot videos that did unusually well.",
+      "questions": "Turn comments into ideas.",
+      "channel": "See what they publish."
     },
-    "journey": "Your way to the next video",
-    "done": "done",
-    "stage": {
-      "connect": "Set up",
-      "niche": "Find a niche",
-      "idea": "Pick an idea",
-      "plan": "Plan the video"
-    },
-    "stageButton": {
-      "connect": "Finish the setup",
-      "niche": "Find a niche",
-      "idea": "Get video ideas",
-      "plan": "Choose an idea to plan"
-    },
-    "stageText": {
-      "connect": "Connect YouTube and an AI, so that the app can search and suggest things.",
-      "niche": "A niche is the small subject your channel is about. Start with something you like.",
-      "idea": "You have a niche. Now let the AI suggest videos you could make for it.",
-      "plan": "Open an idea you like and press \"Plan this video\"."
-    },
-    "recent": "Continue where you stopped",
-    "upcoming": "Coming up",
-    "help": "Not sure what a word or button means?",
-    "helpLink": "Open Help"
+    "news_one": "{{count}} new thing to see",
+    "news_other": "{{count}} new things to see"
   },
   "settings": {
     "tabs": {
@@ -158,7 +153,9 @@
     "not_found": "This item no longer exists.",
     "import_invalid": "This is not a project file from OpenNiche, or it is damaged. Nothing was added.",
     "comments_off": "Comments are turned off for this video.",
-    "mcp_off": "Turn this on in Settings under App."
+    "mcp_off": "Turn this on in Settings under App.",
+    "too_few_videos": "We found too few videos for good niches. Use a wider subject, or other words.",
+    "channel_too_new": "This channel has too few public videos. Choose \"I am starting a new channel\" and type what it is about."
   },
   "key": {
     "youtubeTitle": "Connection to YouTube",
@@ -312,7 +309,21 @@
     "noEvidence": "No videos here yet.",
     "gone_one": "We no longer have the details of {{count}} video. YouTube asks apps to delete them after 30 days.",
     "gone_other": "We no longer have the details of {{count}} videos. YouTube asks apps to delete them after 30 days.",
-    "reload": "Load details again"
+    "reload": "Load details again",
+    "part": {
+      "title": "Title",
+      "brief": "Plan",
+      "script": "Script",
+      "publish": "Published"
+    },
+    "partDone": "done",
+    "next": {
+      "title": "Choose a title",
+      "brief": "Make the plan",
+      "script": "Write the script",
+      "publish": "Check and publish",
+      "done": "See how it went"
+    }
   },
   "aiGate": {
     "notReady": "You need an AI for this. Some are free.",
@@ -504,9 +515,9 @@
     "remove": "Remove"
   },
   "niches": {
-    "new": "Start a new one",
+    "new": "Look for another niche",
     "import": "Open a file that someone shared with me",
-    "projects": "What you looked at",
+    "projects": "Where you looked",
     "count_one": "{{count}} niche",
     "count_other": "{{count}} niches",
     "form": {
@@ -538,7 +549,7 @@
         "c": "Travel in Pakistan",
         "d": "Learning English"
       },
-      "more": "Tell us more for better results (optional)",
+      "more": "More about me, for better results (optional)",
       "moreText": "The AI uses this to suggest niches that fit you.",
       "audienceEx": "Such as students, or parents",
       "skillsEx": "Such as writing, or editing",
@@ -564,7 +575,7 @@
     "find": "Find my niches",
     "addOwn": "Add it",
     "ownName": "Name of your niche",
-    "reviewText": "Press \"See more\" to look at the videos behind a niche and get ideas for it.",
+    "reviewText": "Pick one for your channel. You can change it later. Not sure? Press \"See the videos\".",
     "shortlist": "I like it",
     "reject": "Not for me",
     "restore": "Undo",
@@ -608,7 +619,7 @@
     "shareNote": "The file has your niches, ideas and notes. It has no keys.",
     "history": "What the AI did",
     "run": "{{date}}: {{model}} read {{used}} of {{total}} videos and found {{found}} niches",
-    "intro": "A niche is the small subject your channel is about. Tell us what you like, and we show you what people really watch.",
+    "intro": "Your niche is the small subject your channel is about.",
     "how1": "Type something you like.",
     "how2": "We search YouTube and collect real videos.",
     "how3": "The AI sorts them into niches. You keep the ones you like.",
@@ -629,8 +640,8 @@
     "findText": "The AI reads the titles and groups them into small subjects that you could make videos about.",
     "moreSearches": "Add more searches",
     "withoutAi": "Add a niche yourself, without AI",
-    "reviewTitle": "Which ones do you like?",
-    "openNiche": "See more",
+    "reviewTitle": "Choose your niche",
+    "openNiche": "See the videos",
     "tick": "Tick to compare",
     "tickMore": "Tick one or two more to compare them",
     "ticked_one": "{{count}} ticked",
@@ -641,12 +652,15 @@
     "showRejected_other": "Show {{count}} that are not for me",
     "options": "More options",
     "moreOptions": "More options",
-    "nextText": "Do you like this niche? Get ideas for videos you could make.",
+    "nextText": "Do you want to make videos about this? Choose it, and we suggest 10 ideas right away.",
     "about": "About this niche",
     "edit": "Change these texts or add notes",
     "evidenceText": "The AI found this niche in these real videos. Have a look before you decide.",
     "channelsText": "Look at them to learn what works.",
-    "delete": "Delete this niche"
+    "delete": "Delete this niche",
+    "choose": "Choose this niche",
+    "mine": "My niche",
+    "mineText": "This is your niche. Get ideas for your next videos."
   },
   "estimate": {
     "title": "Numbers side by side",
@@ -697,7 +711,7 @@
       "idea": "Ideas",
       "researching": "Looking into it",
       "ready": "Ready to film",
-      "filming": "Filming",
+      "filming": "Making it",
       "published": "Published",
       "rejected": "Not doing it"
     },
@@ -734,7 +748,7 @@
     "using_one": "The AI will look at {{count}} video.",
     "using_other": "The AI will look at {{count}} videos.",
     "tooFew": "We need at least 5 loaded videos for this. Search for the subject first.",
-    "keep": "Save the ticked ideas",
+    "keep": "Save for later",
     "keepOne": "Select {{title}}",
     "angle": "What makes it special",
     "question": "Question it answers",
@@ -748,7 +762,6 @@
       "medium": "Some",
       "high": "A lot"
     },
-    "plan": "Plan this video",
     "deleteAsk": "Delete this idea?",
     "links": "Links of YouTube videos",
     "badLink": "Not a video: {{text}}",
@@ -779,8 +792,8 @@
     "state": "Where is it?",
     "intro": "All ideas for your next videos in one place.",
     "how1": "Get ideas from the AI, or type your own.",
-    "how2": "Move an idea to the next column when you work on it.",
-    "how3": "Open an idea and press \"Plan this video\".",
+    "how2": "Pick one and press \"Make this video\".",
+    "how3": "It moves to \"Making it\" and then to \"Published\".",
     "way": {
       "find": {
         "title": "Ideas for my niche",
@@ -803,18 +816,18 @@
     "addLabel": "Have an idea? Write it down",
     "addExample": "Such as: Why castle stairs turn right",
     "showNiche": "Show",
-    "boardText": "Drag an idea to the next column, or use the menu on it.",
+    "boardText": "When you like an idea, press \"Make this video\".",
     "fromNicheText": "Best choice if you already have one.",
     "whichNiche": "Which niche?",
     "noNiches": "You have no niche yet.",
     "find_one": "Give me {{count}} idea",
     "find_other": "Give me {{count}} ideas",
     "resultTitle": "Your new ideas",
-    "resultText": "Untick the ones you do not like, then save the rest.",
+    "resultText": "Pick one and start, or save it for later.",
     "details": "More about this idea",
-    "kept": "Saved to My ideas.",
+    "kept": "Saved to My ideas",
     "toBoard": "Go to My ideas",
-    "nextText": "Happy with this idea? Write the title and script, and choose a day.",
+    "nextText": "Do you like this idea? Start the video. We help you with the plan and the script.",
     "about": "About this idea",
     "outlineShort": "Steps of the video",
     "edit": "Change this idea",
@@ -822,7 +835,13 @@
     "delete": "Delete this idea",
     "linksHint": "Up to 10, each on its own line. Popular videos on your subject work best.",
     "ideasHint": "Each idea on its own line, up to 50.",
-    "ideasExample": "Why castle stairs turn right\nHow Romans made bread"
+    "ideasExample": "Why castle stairs turn right\nHow Romans made bread",
+    "make": "Make this video",
+    "goOn": "Continue this video",
+    "keepAll": "Save all for later",
+    "forNiche": "Ideas for:",
+    "changeNiche": "Use something else",
+    "showRejected": "Show what I am not doing"
   },
   "channels": {
     "tabs": {
@@ -930,9 +949,9 @@
   },
   "planner": {
     "tabs": {
-      "label": "Planner sections",
-      "calendar": "Calendar",
+      "label": "Video sections",
       "drafts": "All my videos",
+      "calendar": "Calendar",
       "transcripts": "Learn from a video"
     },
     "week": "Week",
@@ -942,10 +961,10 @@
     "today": "Today",
     "noDate": "No day chosen yet",
     "ics": "Save for my phone or Google calendar",
-    "new": "Plan a video",
+    "new": "New video",
     "untitled": "Video without a title",
     "emptyTitle": "No videos planned yet",
-    "emptyText": "Press \"Plan a video\" above, or open one of your ideas.",
+    "emptyText": "Pick one of your ideas and press \"Make this video\".",
     "brief": "The plan",
     "writeBrief": "Write a first plan for me",
     "redo": "Write again",
@@ -1012,10 +1031,10 @@
     "hook": "How it starts",
     "structure": "Structure",
     "deleteTranscript": "Delete this transcript?",
-    "intro": "Turn an idea into a finished plan and choose a day.",
-    "how1": "Press \"Plan a video\", or start from one of your ideas.",
-    "how2": "Go through the five parts: title, plan, script, check, after.",
-    "how3": "Choose a day. We remind you when the app is open.",
+    "intro": "Every video you are making, and what to do next.",
+    "how1": "Start a video from one of your ideas.",
+    "how2": "Go through title, plan and script. The AI can write a first version of each.",
+    "how3": "Check it, film it, and add the link when it is online.",
     "parts": "Parts of the plan",
     "section": {
       "title": {
@@ -1056,24 +1075,30 @@
     },
     "checklistText": "Simple rules that help most videos. You decide.",
     "delete": "Delete this plan",
-    "transcriptHead": "Learn how a good video is built"
+    "transcriptHead": "Learn how a good video is built",
+    "open": "Working on it",
+    "finished": "Published",
+    "scriptText": "Let the AI write a first version from your plan. Then change it, so that it sounds like you.",
+    "writeScript": "Write a first script for me",
+    "rewriteScript": "Write it again",
+    "rewriteAsk": "Write a new script? It replaces the text below."
   },
   "help": {
     "title": "Help",
     "intro": "What every page is for, and what the words mean.",
     "start": "How to use OpenNiche",
-    "step1": "Tell us what you like, such as cooking or history.",
-    "step2": "We search YouTube and show you niches with real videos behind them.",
-    "step3": "Pick a niche and get ideas for videos.",
-    "step4": "Plan one: title, script and date.",
+    "step1": "Tell us what you like, or paste the link of your channel.",
+    "step2": "We search YouTube and show you niches. Choose one.",
+    "step3": "We suggest ideas. Press \"Make this video\" on the one you like.",
+    "step4": "We help with title, plan and script. Then you film it.",
     "pages": "The pages in the menu",
     "page": {
-      "niches": "For the question \"What should my channel be about?\". You type an interest, the app finds videos about it, and the AI sorts them into small subjects.",
-      "topics": "For the question \"What should I film next?\". Keep all your video ideas in one place and get new ones.",
+      "niches": "For the question \"What is my channel about?\". The app looks at real videos and shows you small subjects. You choose one.",
+      "topics": "For the question \"What should I film next?\". Your ideas are here, and you can get new ones.",
       "search": "Look for videos on any subject. Sort them, compare them and save the good ones.",
       "saved": "Videos and channels you want to remember, with your own notes.",
       "channels": "Look at one channel, or follow several and see what is new.",
-      "planner": "Write the title and script of a video, check it, and choose a day."
+      "planner": "The videos you are making. Each one shows what is done and what comes next."
     },
     "words": "What the words mean",
     "wordsIntro": "You will see these words in the app and on YouTube.",
@@ -1147,5 +1172,28 @@
     "savedDone_other": "{{count}} videos saved. You find them under Saved videos.",
     "addedDone_one": "{{count}} video added to {{name}}.",
     "addedDone_other": "{{count}} videos added to {{name}}."
+  },
+  "start": {
+    "who": "Which one are you?",
+    "new": "I am starting a new channel",
+    "newText": "Or I want to try something new.",
+    "channel": "I already have a channel",
+    "channelText": "We look at your videos and find what fits.",
+    "link": "Link of your channel",
+    "go": "Find my niches",
+    "cost_one": "Takes about a minute. Uses {{count}} of your {{left}} free searches today.",
+    "cost_other": "Takes about a minute. Uses {{count}} of your {{left}} free searches today.",
+    "byHand": "Choose the searches myself",
+    "byHandText": "For people who want full control, or have no AI.",
+    "goOn": "Continue with what we have",
+    "working": "We are looking for your niches",
+    "step": {
+      "channel": "Looking at your channel",
+      "thinking": "Thinking of good searches",
+      "searching": "Searching YouTube",
+      "sorting": "Sorting the videos into niches"
+    },
+    "searchOf": "({{number}} of {{total}})",
+    "wait": "Please keep this page open. With a free AI it can take a little longer."
   }
 }

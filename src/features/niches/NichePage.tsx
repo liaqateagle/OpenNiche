@@ -2,7 +2,7 @@ import { Lightbulb, Search } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
-import { useAnalyticsOn, useKnownRows, useRecord, useRecords } from '../../app/hooks'
+import { useAnalyticsOn, useKnownRows, useMyNiche, useRecord, useRecords } from '../../app/hooks'
 import { useAction } from '../../app/queries'
 import { PageHeader } from '../../components/PageHeader'
 import { ConfirmButton } from '../../components/ConfirmButton'
@@ -12,6 +12,7 @@ import { Button, Card, Checkbox, List, More, TextArea, TextField } from '../../c
 import { VideoList } from '../../components/VideoList'
 import { Evidence, Reload } from '../../components/VideoTable'
 import { nicheToMarkdown } from '../../core/export'
+import { chooseNiche } from '../../core/flow'
 import { asJson, checks, records, type Niche, type Project } from '../../core/records'
 import { AiLabel } from '../ai/AiGate'
 import { MoneyEstimate } from './Estimates'
@@ -44,6 +45,11 @@ function NicheView({ niche, project }: { niche: Niche; project?: Project }) {
       { id: niche.id, fields: { details: asJson({ ...details, checks: done }) } },
     ]),
   )
+  const { niche: mine } = useMyNiche()
+  const choose = useAction(async () => {
+    await chooseNiche(niche.id)
+    await navigate('/topics/find', { state: { niche: niche.id, auto: true } })
+  })
   const split = useAction(async () => {
     const [id] = await records.save('niches', [
       { fields: { project_id: niche.project_id, name: newName.trim() }, evidence: [...selected] },
@@ -90,12 +96,14 @@ function NicheView({ niche, project }: { niche: Niche; project?: Project }) {
       />
       <div className="bg-idea text-on-idea -mt-2 flex flex-wrap items-center gap-4 rounded-2xl p-5">
         <Lightbulb aria-hidden className="size-8 shrink-0" />
-        <p className="min-w-60 flex-1 font-medium">{t('niches.nextText')}</p>
-        <Button onClick={() => void navigate('/topics/find', { state: { niche: niche.id } })}>
-          {t('niches.findTopics')}
+        <p className="min-w-60 flex-1 font-medium">
+          {t(mine?.id === niche.id ? 'niches.mineText' : 'niches.nextText')}
+        </p>
+        <Button disabled={choose.isPending} onClick={() => choose.mutate()}>
+          {t(mine?.id === niche.id ? 'niches.findTopics' : 'niches.choose')}
         </Button>
       </div>
-      {[deeper, remove, split, saveChecks].map(
+      {[choose, deeper, remove, split, saveChecks].map(
         (action, index) => action.isError && <ErrorText key={index} error={action.error} />,
       )}
 

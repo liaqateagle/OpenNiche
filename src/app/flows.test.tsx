@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { fail, startFakeBackend, stopFakeBackend } from '../../tests/fakeBackend'
+import { aiAnswers } from '../../tests/aiAnswers'
 import { channels, videos } from '../../tests/sampleData'
 import type { AiTask } from '../core/backend'
 import { App } from './App'
@@ -118,72 +119,121 @@ describe('searching and saving', () => {
   })
 })
 
-describe('research', () => {
-  const niche = {
-    name: 'Old kitchens',
-    description: 'Food of the past.',
-    audience: 'Beginners.',
-    fit: 'Simple to film.',
-    formats: ['Story'],
-    evidence: ['v1', 'v2', 'v999'],
-    risks: [],
-    searches: ['roman food'],
-    unsure: '',
-  }
+describe('the way of a creator', () => {
+  const menu = () => screen.findByRole('navigation', { name: 'Main menu' })
 
-  it('goes from an interest to a saved topic and a plan', async () => {
-    const user = open('#/niches')
+  it('goes from one sentence to a script with a few clicks', async () => {
+    answers(aiAnswers)
+    const user = open('')
     await user.type(
       await screen.findByLabelText('What do you like, or know a lot about?'),
       'history for beginners',
     )
-    await user.click(await button('Next: choose searches'))
-
-    answers({
-      expand_searches: {
-        searches: [
-          { text: 'roman food', reason: 'Food.' },
-          { text: 'castle life', reason: 'Buildings.' },
-        ],
-      },
-      find_niches: { niches: [niche] },
-      find_topics: {
-        topics: [
-          {
-            title: 'One night with a baker',
-            angle: 'One day.',
-            question: 'What was it like?',
-            hook: 'You wake up at three.',
-            outline: ['Night', 'Morning'],
-            keywords: ['bread'],
-            evidence: ['v1'],
-            difference: 'One person.',
-            effort: 'low',
-          },
-        ],
-      },
-    })
-    await user.click(await button('Suggest searches'))
-    expect(await screen.findByLabelText('Search 2')).toHaveValue('castle life')
-    await user.click(await button('Find videos'))
-    expect(await screen.findByRole('heading', { name: 'We found 30 videos' })).toBeVisible()
     await user.click(await button('Find my niches'))
-    await user.click(await screen.findByRole('link', { name: 'Old kitchens' }))
 
-    // The invented reference is gone.
-    expect(fake.tables.niches?.[0]?.evidence).toEqual(ids.slice(0, 2))
-    await user.click(await button('Get video ideas'))
-    await user.click(await button('Give me 10 ideas'))
-    await user.click(await button('Save the ticked ideas'))
-    await waitFor(() => expect(fake.tables.topics).toHaveLength(1))
+    // One click did everything: three searches and sorting.
+    await user.click(await button('Choose this niche: Old kitchens'))
+    expect(fake.calls.filter((call) => call.command === 'search_run')).toHaveLength(3)
+    expect(fake.tables.niches?.map((niche) => niche.name)).toContain('Small mysteries')
+    // The reference that the AI invented is gone.
+    const chosen = fake.tables.niches?.find((niche) => niche.name === 'Old kitchens')
+    expect(chosen?.evidence).toEqual(ids.slice(0, 3))
+    expect(fake.settings.my_niche).toBe(String(chosen?.id))
 
-    await user.click(await button('Go to My ideas'))
-    await user.click(await screen.findByRole('link', { name: 'One night with a baker' }))
-    await user.click(await button('Plan this video'))
-    await user.click(await button(/2. Plan/))
-    expect(await screen.findByLabelText('Steps of the video')).toHaveValue('Night\nMorning')
+    // Ideas come without another question.
+    await user.click(await button('Save for later: Bread before ovens'))
+    await user.click(await button('Make this video: One night with a Roman baker'))
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Roman baker')
+    expect(fake.tables.topics).toHaveLength(2)
+
+    // It opens at the plan, because the title is there already.
+    await user.click(await button('Write a first plan for me'))
+    await waitFor(() =>
+      expect(screen.getByLabelText('Who is it for?')).toHaveValue('Beginners who like stories.'),
+    )
+    await user.click(await button('Next: Script'))
+    await user.click(await button('Write a first script for me'))
+    await waitFor(() => expect(screen.getByLabelText('What you say')).toHaveTextContent('oven'))
+
+    // Leaving at once loses nothing, and Home knows what comes next.
+    await user.click(within(await menu()).getByRole('link', { name: 'Home' }))
+    expect(await screen.findByText("Let's finish your next video")).toBeVisible()
+    expect(await screen.findByText('Check and publish')).toBeVisible()
+    expect(await screen.findByRole('link', { name: 'Bread before ovens' })).toBeVisible()
   })
 
+  it('starts from an existing channel', async () => {
+    answers(aiAnswers)
+    const user = open('#/niches')
+    await user.click(await screen.findByRole('radio', { name: /I already have a channel/ }))
+    await user.type(await screen.findByLabelText('Link of your channel'), channels[0]?.id ?? '')
+    await user.click(await button('Find my niches'))
+    expect(await button('Choose this niche: Old kitchens')).toBeVisible()
+    expect(fake.tables.projects?.[0]?.name).toBe(channels[0]?.title)
+    expect(fake.tables.projects?.[0]?.goal).toContain('daily life in the past')
+  })
+
+  it('offers to go on by hand after a problem, and keeps what was found', async () => {
+    answers(aiAnswers)
+    const good = fake.handlers.ai_ask
+    fake.handlers.ai_ask = (args) =>
+      (args.task as AiTask).name === 'find_niches' ? fail('service_down')() : good?.(args)
+    const user = open('')
+    await user.click(await button('Learning English'))
+    await user.click(await button('Find my niches'))
+    expect(await screen.findByRole('alert')).toHaveTextContent('has a problem')
+    await user.click(await button('Continue with what we have'))
+    expect(await screen.findByRole('heading', { name: 'We found 30 videos' })).toBeVisible()
+  })
+
+  it('asks which niche, when several were found and none was chosen', async () => {
+    answers(aiAnswers)
+    const user = open('#/niches')
+    await user.click(await button('Learning English'))
+    await user.click(await button('Find my niches'))
+    await button('Choose this niche: Old kitchens')
+    await user.click(within(await menu()).getByRole('link', { name: 'Home' }))
+    await user.click(await button('Choose my niche'))
+    expect(await button('Choose this niche: Old kitchens')).toBeVisible()
+  })
+
+  it('sends a new user to the setup first', async () => {
+    fake.keys = {}
+    const user = open('')
+    await user.click(await button('Set up now'))
+    expect(await screen.findByRole('heading', { name: 'Settings' })).toBeVisible()
+  })
+
+  it('marks the idea as published together with the video', async () => {
+    answers(aiAnswers)
+    fake.tables.topics = [
+      {
+        id: 5,
+        niche_id: null,
+        title: 'Castle stairs',
+        angle: '',
+        hook: '',
+        outline: '',
+        details: '{}',
+        source: 'user',
+        status: 'idea',
+        notes: '',
+        evidence: [],
+        labels: [],
+        created_at: '2026-12-28T10:00:00Z',
+      },
+    ]
+    const user = open('#/topics/board')
+    await user.click(await button('Make this video: Castle stairs'))
+    await user.click(await button(/5. After/))
+    await user.type(screen.getByLabelText('Link of your video'), 'https://youtu.be/dQw4w9WgXcQ')
+    await waitFor(() => expect(fake.tables.topics?.[0]?.status).toBe('published'), {
+      timeout: 3000,
+    })
+  })
+})
+
+describe('research by hand', () => {
   it('keeps the other searches when one fails', async () => {
     fake.tables.projects = [
       {
@@ -233,8 +283,8 @@ describe('topics', () => {
     const user = open('#/topics/board')
     await user.type(await screen.findByLabelText('Have an idea? Write it down'), 'Castle stairs')
     await user.click(await button('Add'))
-    await user.selectOptions(await screen.findByLabelText('Status of Castle stairs'), 'ready')
-    const column = await screen.findByRole('region', { name: 'Ready to film' })
+    await user.selectOptions(await screen.findByLabelText('Status of Castle stairs'), 'filming')
+    const column = await screen.findByRole('region', { name: 'Making it' })
     expect(await within(column).findByText('Castle stairs')).toBeVisible()
   })
 
@@ -266,13 +316,13 @@ describe('channels and planner', () => {
     await user.click(await button('Show its videos'))
     expect(await screen.findByText('Possible advertising')).toBeVisible()
     const menu = screen.getByRole('navigation', { name: 'Main menu' })
-    await user.click(within(menu).getByRole('link', { name: 'Channels' }))
+    await user.click(within(menu).getByRole('link', { name: 'Other channels' }))
     expect(await screen.findByRole('link', { name: channels[0]?.title })).toBeVisible()
   })
 
   it('plans, checks and exports a video', async () => {
     const user = open('#/planner/drafts')
-    await user.click(await button('Plan a video'))
+    await user.click(await button('New video'))
     await user.type(await screen.findByLabelText('Title'), 'Castle stairs')
     await user.click(await button('Next: Plan'))
     await user.click(await button('Next: Script'))

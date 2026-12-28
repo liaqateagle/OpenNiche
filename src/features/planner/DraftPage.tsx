@@ -1,16 +1,9 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, CircleAlert, CircleCheck, RefreshCw } from 'lucide-react'
 import { useEffect, useEffectEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
-import {
-  toAiVideo,
-  useAi,
-  useFormat,
-  useJob,
-  useKnownRows,
-  useRecord,
-  useRecords,
-} from '../../app/hooks'
+import { useAi, useFormat, useJob, useKnownRows, useRecord, useRecords } from '../../app/hooks'
 import { useAction } from '../../app/queries'
 import { ConfirmButton } from '../../components/ConfirmButton'
 import { JobStatus } from '../../components/JobStatus'
@@ -19,7 +12,14 @@ import { SaveFile } from '../../components/SaveFile'
 import { ErrorState, ErrorText, Loading, SuccessText } from '../../components/states'
 import { Button, Card, List, More, TextArea, TextField } from '../../components/ui'
 import { Evidence } from '../../components/VideoTable'
-import { reviewDraft, suggestTitles, writeBrief, type VideoPlan } from '../../core/ai/tasks'
+import {
+  reviewDraft,
+  suggestTitles,
+  writeBrief,
+  writeScript,
+  type VideoPlan,
+} from '../../core/ai/tasks'
+import { nextPart, toAiVideo } from '../../core/flow'
 import { backend } from '../../core/backend'
 import { draftToMarkdown } from '../../core/export'
 import { checkDraft, opening } from '../../core/planner'
@@ -64,7 +64,11 @@ function DraftView({ draft, topic }: { draft: Draft; topic?: Topic }) {
     worked: draft.details.worked,
   })
   const [brief, setBrief] = useState(draft.details.brief)
-  const [section, setSection] = useState<(typeof sections)[number]>('title')
+  // Opens where the work goes on.
+  const [section, setSection] = useState<(typeof sections)[number]>(() => {
+    const next = nextPart(draft)
+    return next === 'publish' || !next ? 'check' : next
+  })
   const nextSection = sections[sections.indexOf(section) + 1]
   // Counted, so that typing during a save is not taken for saved.
   const [changes, setChanges] = useState(0)
@@ -81,7 +85,7 @@ function DraftView({ draft, topic }: { draft: Draft; topic?: Topic }) {
 
   const published = form.published.trim() ? videoId(form.published) : null
   const details: DraftDetails = { ...draft.details, brief, worked: form.worked }
-  const save = useAction(async () => {
+  const store = async () => {
     await records.save('drafts', [
       {
         id: draft.id,
@@ -101,6 +105,12 @@ function DraftView({ draft, topic }: { draft: Draft; topic?: Topic }) {
         },
       },
     ])
+    if (published && topic && topic.status !== 'published') {
+      await records.save('topics', [{ id: topic.id, fields: { status: 'published' } }])
+    }
+  }
+  const save = useAction(async () => {
+    await store()
     setSavedChanges(changes)
   })
   // Saves by itself after a short pause. A wrong video link waits for a correction.
@@ -114,6 +124,13 @@ function DraftView({ draft, topic }: { draft: Draft; topic?: Topic }) {
     await records.remove('drafts', [draft.id])
     await navigate('/planner/drafts')
   })
+  // Leaving the page right after typing must not lose anything.
+  const client = useQueryClient()
+  const leave = useEffectEvent(() => {
+    if (!dirty || published === undefined || !remove.isIdle) return
+    void store().then(() => client.invalidateQueries())
+  })
+  useEffect(() => () => leave(), [])
 
   const { rows } = useKnownRows(draft.details.references)
   const niche = useRecords('niches').data?.find((item) => item.id === topic?.niche_id)
@@ -130,6 +147,15 @@ function DraftView({ draft, topic }: { draft: Draft; topic?: Topic }) {
   const write = useJob(async (part: keyof Brief | undefined, options) => {
     const redo = part && { part, current: brief }
     changeBrief(await writeBrief(plan, references, provider, languages, redo, options))
+  })
+  const script = useJob(async (_: void, options) => {
+    const written = await writeScript(plan, brief, references, provider, languages, options)
+    change({
+      script: written.script,
+      // What the creator already wrote is kept.
+      ...(!form.description.trim() && { description: written.description }),
+      ...(!form.tags.trim() && { tags: written.tags.join(', ') }),
+    })
   })
   const titles = useJob((_: void, options) =>
     suggestTitles(plan, references, provider, languages, options),
@@ -301,6 +327,22 @@ function DraftView({ draft, topic }: { draft: Draft; topic?: Topic }) {
         <>
           <Card title={t('planner.publish')}>
             <div className="flex flex-col gap-4">
+              <div className="bg-plan text-on-plan flex flex-wrap items-center gap-4 rounded-2xl p-5">
+                <p className="min-w-60 flex-1 font-medium">{t('planner.scriptText')}</p>
+                {form.script.trim() && !script.isPending ? (
+                  <ConfirmButton
+                    label={t('planner.rewriteScript')}
+                    question={t('planner.rewriteAsk')}
+                    onConfirm={() => script.mutate()}
+                  />
+                ) : (
+                  <AiButton job={script} onRun={() => script.mutate()} disabled={!plan.title}>
+                    {t('planner.writeScript')}
+                  </AiButton>
+                )}
+              </div>
+              {script.isError && form.script.trim() && <ErrorText error={script.error} />}
+              {script.isSuccess && <AiLabel />}
               <TextArea
                 rows={14}
                 label={t('planner.script')}

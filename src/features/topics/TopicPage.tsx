@@ -11,16 +11,10 @@ import { ErrorState, ErrorText, Loading, SuccessText } from '../../components/st
 import { Button, Card, More, Select, TextArea, TextField } from '../../components/ui'
 import { Evidence } from '../../components/VideoTable'
 import { topicsToMarkdown } from '../../core/export'
-import {
-  asJson,
-  briefSchema,
-  draftDetailsSchema,
-  records,
-  topicStatuses,
-  type Topic,
-} from '../../core/records'
+import { asJson, records, topicStatuses, type Topic } from '../../core/records'
 import { toList } from '../../core/text'
 import { AiLabel } from '../ai/AiGate'
+import { MakeVideo } from './MakeVideo'
 
 export function TopicPage() {
   const id = Number(useParams().id)
@@ -74,20 +68,6 @@ function TopicView({ topic }: { topic: Topic }) {
     save.reset()
     setForm({ ...form, ...part })
   }
-  const plan = useAction(async () => {
-    await save.mutateAsync()
-    const brief = briefSchema.parse({ hook: form.hook, outline: form.outline })
-    const [id] = await records.save('drafts', [
-      {
-        fields: {
-          topic_id: topic.id,
-          title: form.title,
-          details: asJson(draftDetailsSchema.parse({ brief, references: topic.evidence })),
-        },
-      },
-    ])
-    await navigate(`/planner/draft/${id}`)
-  })
   const remove = useAction(async () => {
     await records.remove('topics', [topic.id])
     await navigate('/topics')
@@ -111,9 +91,7 @@ function TopicView({ topic }: { topic: Topic }) {
       <div className="bg-plan text-on-plan -mt-2 flex flex-wrap items-center gap-4 rounded-2xl p-5">
         <CalendarDays aria-hidden className="size-8 shrink-0" />
         <p className="min-w-60 flex-1 font-medium">{t('topics.nextText')}</p>
-        <Button disabled={plan.isPending} onClick={() => plan.mutate()}>
-          {t('topics.plan')}
-        </Button>
+        <MakeVideo topic={topic} look="primary" size="normal" />
       </div>
       <Card title={t('topics.about')}>
         <div className="flex flex-col gap-5">
@@ -206,7 +184,7 @@ function TopicView({ topic }: { topic: Topic }) {
                 value={form.notes}
                 onChange={(event) => change({ notes: event.target.value })}
               />
-              {[save, plan, remove].map(
+              {[save, remove].map(
                 (action, index) => action.isError && <ErrorText key={index} error={action.error} />,
               )}
               <div className="flex flex-wrap items-center gap-3">

@@ -5,6 +5,7 @@ import draftReviewPrompt from '../../../prompts/draft_review.md?raw'
 import expandSearchesPrompt from '../../../prompts/expand_searches.md?raw'
 import findNichesPrompt from '../../../prompts/find_niches.md?raw'
 import findTopicsPrompt from '../../../prompts/find_topics.md?raw'
+import scriptPrompt from '../../../prompts/script.md?raw'
 import titlesPrompt from '../../../prompts/titles.md?raw'
 import transcriptSummaryPrompt from '../../../prompts/transcript_summary.md?raw'
 import translateSearchPrompt from '../../../prompts/translate_search.md?raw'
@@ -391,6 +392,29 @@ export async function suggestTitles(
     options,
   )
   return answer.titles.slice(0, 10)
+}
+
+export async function writeScript(
+  plan: VideoPlan,
+  brief: Brief,
+  references: readonly AiVideo[],
+  provider: string,
+  languages: Languages,
+  options?: TaskOptions,
+) {
+  const { answer } = await runTask(
+    {
+      name: 'script',
+      prompt: scriptPrompt,
+      answer: z.object({ script: text, description: z.string(), tags: list }),
+      input: { ...plan, plan: brief, contentLanguage: languages.content },
+      // The script follows the plan. A few titles are enough to stay different.
+      data: videoData(references.slice(0, 5), provider).data,
+      answerLanguage: languages.content,
+    },
+    options,
+  )
+  return { ...answer, tags: uniqueList(answer.tags, 10) }
 }
 
 export async function reviewDraft(

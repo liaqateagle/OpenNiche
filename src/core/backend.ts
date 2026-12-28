@@ -62,6 +62,7 @@ const settingsSchema = z.object({
   analytics: z.enum(['off', 'on']),
   mcp: z.enum(['off', 'on']),
   notifications: z.enum(['off', 'on']),
+  my_niche: limit,
   quiet_from: limit,
   quiet_to: limit,
   search_days: limit,

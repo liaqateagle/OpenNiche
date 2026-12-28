@@ -6,10 +6,23 @@ import { useRecords } from '../../app/hooks'
 import { useAction } from '../../app/queries'
 import { SaveFile } from '../../components/SaveFile'
 import { EmptyState, ErrorState, ErrorText, Loading } from '../../components/states'
-import { Button, Select, Tag, TextField } from '../../components/ui'
+import { Button, Checkbox, Select, Tag, TextField } from '../../components/ui'
 import { topicsToCsv, topicsToMarkdown } from '../../core/export'
-import { records, topicStatuses, type Topic, type TopicStatus } from '../../core/records'
+import { records, type Topic, type TopicStatus } from '../../core/records'
 import { nearlySame } from '../../core/text'
+import { MakeVideo } from './MakeVideo'
+
+/** Three columns are enough for a creator. Older, finer states count to one of them. */
+const columns = {
+  idea: ['idea', 'researching'],
+  filming: ['ready', 'filming'],
+  published: ['published'],
+  rejected: ['rejected'],
+} as const satisfies Partial<Record<TopicStatus, readonly TopicStatus[]>>
+type Column = keyof typeof columns
+const columnNames = Object.keys(columns) as Column[]
+const columnOf = (status: TopicStatus) =>
+  columnNames.find((name) => (columns[name] as readonly TopicStatus[]).includes(status)) ?? 'idea'
 
 export function BoardTab() {
   const { t } = useTranslation()
@@ -18,7 +31,9 @@ export function BoardTab() {
   const niches = useRecords('niches').data ?? []
   const [niche, setNiche] = useState('*')
   const [title, setTitle] = useState('')
-  const [over, setOver] = useState<TopicStatus | null>(null)
+  const [dropped, setDropped] = useState(false)
+  const visible = columnNames.filter((name) => dropped || name !== 'rejected')
+  const [over, setOver] = useState<Column | null>(null)
   const move = useAction((row: { id: number; status: TopicStatus }) =>
     records.save('topics', [{ id: row.id, fields: { status: row.status } }]),
   )
@@ -91,9 +106,9 @@ export function BoardTab() {
       ) : (
         <>
           <p className="text-muted">{t('topics.boardText')}</p>
-          <div className="-mx-6 grid auto-cols-[minmax(15rem,1fr)] grid-flow-col gap-4 overflow-x-auto px-6 pb-4">
-            {topicStatuses.map((status) => {
-              const cards = shown.filter((topic) => topic.status === status)
+          <div className={`grid gap-4 ${dropped ? 'grid-cols-4' : 'grid-cols-3'}`}>
+            {visible.map((status) => {
+              const cards = shown.filter((topic) => columnOf(topic.status) === status)
               return (
                 <section
                   key={status}
@@ -145,22 +160,22 @@ export function BoardTab() {
                               {t('topics.similar', { title: similar })}
                             </p>
                           )}
+                          {status !== 'published' && status !== 'rejected' && (
+                            <MakeVideo topic={topic} />
+                          )}
                           {/* The keyboard way to move a card. */}
                           <Select
                             hideLabel
                             className="text-sm"
                             label={t('topics.move', { title: topic.title })}
-                            value={topic.status}
+                            value={columnOf(topic.status)}
                             onChange={(event) =>
                               move.mutate({
                                 id: topic.id,
                                 status: event.target.value as TopicStatus,
                               })
                             }
-                            options={topicStatuses.map((name) => [
-                              name,
-                              t(`topics.status.${name}`),
-                            ])}
+                            options={columnNames.map((name) => [name, t(`topics.status.${name}`)])}
                           />
                         </li>
                       )
@@ -170,7 +185,14 @@ export function BoardTab() {
               )
             })}
           </div>
-          <div className="flex gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            {topics.data.some((topic) => topic.status === 'rejected') && (
+              <Checkbox
+                label={t('topics.showRejected')}
+                checked={dropped}
+                onChange={(event) => setDropped(event.target.checked)}
+              />
+            )}
             <SaveFile
               name="openniche-topics"
               kind="csv"

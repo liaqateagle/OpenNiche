@@ -30,12 +30,12 @@ describe('app', () => {
   it('opens every screen from the menu', async () => {
     const user = open()
     for (const name of [
-      'Find a niche',
-      'Video ideas',
+      'My niche',
+      'My ideas',
+      'My videos',
       'Search YouTube',
+      'Other channels',
       'Saved videos',
-      'Channels',
-      'Plan my videos',
       'Help',
       'Settings',
     ]) {
@@ -93,7 +93,7 @@ describe('welcome steps', () => {
     await user.click(await button('Continue'))
     await user.click(await button('Skip for now'))
     await user.click(await button('Skip for now'))
-    expect(await screen.findByRole('link', { name: /Finish the setup/ })).toBeVisible()
+    expect(await button('Set up now')).toBeVisible()
   })
 })
 
