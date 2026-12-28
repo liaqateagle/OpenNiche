@@ -78,6 +78,7 @@ impl Fake {
                 "  roman   roads ",
                 &filters(pages),
                 refresh,
+                None,
                 &Run::new(&token, &|_| ()),
             )
             .await
@@ -155,7 +156,7 @@ async fn a_search_collects_everything_once() {
     assert_eq!((estimate.searches, estimate.units), (5, 10));
     let result = fake
         .app
-        .search("roman roads", &filters(5), false, &run)
+        .search("roman roads", &filters(5), false, None, &run)
         .await
         .unwrap();
 
@@ -276,7 +277,7 @@ async fn cancel_stops_a_waiting_request() {
     let filters = filters(1);
     let run = Run::new(&token, &|_| ());
     let (result, ()) = tokio::join!(
-        fake.app.search("roman roads", &filters, false, &run),
+        fake.app.search("roman roads", &filters, false, None, &run),
         async {
             tokio::time::sleep(Duration::from_millis(100)).await;
             token.cancel();
@@ -296,7 +297,7 @@ async fn bad_input_costs_nothing() {
     let run = Run::new(&token, &|_| ());
     let long = "x".repeat(201);
     for query in ["   ", &long] {
-        let error = fake.app.search(query, &filters(1), false, &run).await;
+        let error = fake.app.search(query, &filters(1), false, None, &run).await;
         assert_eq!(error.unwrap_err().code, "search_text");
     }
     assert!(fake.app.uploads("@history", 51, &run).await.is_err());
@@ -413,6 +414,166 @@ async fn a_strange_answer_does_not_delete_saved_details() {
     assert_eq!(fake.count("videos"), 1);
 }
 
+#[tokio::test]
+async fn followed_channels_report_new_uploads_and_changed_titles() {
+    let fake = Fake::start().await;
+    fake.sql("INSERT INTO watchlist (channel_id) VALUES ('c1'), ('gone')");
+    let channels = fake
+        .answer("/channels", 200, json!({ "items": [channel()] }))
+        .await;
+    let list = |ids: &[&str]| {
+        let items: Vec<_> = ids
+            .iter()
+            .map(|id| json!({ "contentDetails": { "videoId": id } }))
+            .collect();
+        json!({ "items": items })
+    };
+    let details = |title: &str, ids: &[&str]| {
+        let items: Vec<_> = ids
+            .iter()
+            .map(|id| {
+                let published = if *id == "new" {
+                    "2999-01-01"
+                } else {
+                    "2020-01-01"
+                };
+                json!({ "id": id, "snippet": { "channelId": "c1", "title": title,
+                    "publishedAt": format!("{published}T00:00:00Z") } })
+            })
+            .collect();
+        json!({ "items": items })
+    };
+    let token = CancellationToken::new();
+    let run = Run::new(&token, &|_| ());
+    let ids = ["c1".to_string(), "gone".to_string()];
+
+    let first_list = fake.answer("/playlistItems", 200, list(&["a"])).await;
+    let first = fake.answer("/videos", 200, details("Old", &["a"])).await;
+    let checked = fake.app.check_channels(&ids, &run).await.unwrap();
+    // The first check only takes note. The missing channel does not stop it.
+    assert_eq!((checked.checked, checked.alerts), (1, 0));
+    assert_eq!(checked.failed, [("gone".to_string(), "channel_not_found")]);
+    first_list.delete_async().await;
+    first.delete_async().await;
+
+    // "older" was published long ago, so it is not news.
+    let all = ["new", "older", "a"];
+    fake.answer("/playlistItems", 200, list(&all)).await;
+    fake.answer("/videos", 200, details("New", &all)).await;
+    let checked = fake.app.check_channels(&ids, &run).await.unwrap();
+    assert_eq!(checked.alerts, 2);
+    let alerts = crate::records::list(&fake.app.db().unwrap(), "alerts", None).unwrap();
+    let mut kinds: Vec<_> = alerts
+        .iter()
+        .map(|a| (a["kind"].clone(), a["old_title"].clone()))
+        .collect();
+    kinds.sort_by_key(|k| k.0.to_string());
+    assert_eq!(
+        kinds,
+        [
+            (json!("title"), json!("Old")),
+            (json!("upload"), json!(null))
+        ]
+    );
+    assert_eq!(channels.calls_async().await, 2);
+}
+
+#[tokio::test]
+async fn a_followed_search_reports_only_new_videos() {
+    let fake = Fake::start().await;
+    let first = fake.page(None, &["a"], None).await;
+    fake.details(&["a", "b"]).await;
+    let search = fake.search(1, false).await.unwrap().search_id;
+    fake.sql("UPDATE searches SET watch = 1");
+    assert_eq!(fake.app.check_followed().await.unwrap(), 0);
+    assert_eq!(first.calls_async().await, 1);
+
+    first.delete_async().await;
+    fake.page(None, &["b", "a"], None).await;
+    fake.age(2);
+    assert_eq!(fake.app.check_followed().await.unwrap(), 1);
+    assert_eq!(fake.count("searches"), 1);
+    let known = cache::search_video_ids(&fake.app.db().unwrap(), search).unwrap();
+    assert_eq!(known, ["a", "b"]);
+    assert_eq!(fake.app.check_followed().await.unwrap(), 0);
+}
+
+#[tokio::test]
+async fn comments_come_without_authors_and_can_be_off() {
+    let fake = Fake::start().await;
+    fake.server
+        .mock_async(|when, then| {
+            when.path("/commentThreads").query_param("videoId", "a");
+            then.status(200).json_body(json!({ "items": [{
+                "id": "c", "snippet": { "topLevelComment": { "snippet": {
+                    "textOriginal": "Why?", "likeCount": 3, "authorDisplayName": "SOMEONE",
+                }}},
+            }]}));
+        })
+        .await;
+    fake.server
+        .mock_async(|when, then| {
+            when.path("/commentThreads").query_param("videoId", "off");
+            then.status(403).json_body(refusal("commentsDisabled"));
+        })
+        .await;
+    let token = CancellationToken::new();
+    let run = Run::new(&token, &|_| ());
+    let videos = ["a".to_string(), "off".to_string()];
+    for _ in 0..2 {
+        let found = fake.app.comments(&videos, &run).await.unwrap();
+        assert_eq!(found.unavailable, ["off"]);
+        assert_eq!(found.comments[0].likes, Some(3));
+        let text = serde_json::to_string(&found).unwrap();
+        assert!(!text.contains("SOMEONE"));
+    }
+    // The comments of "a" were used again.
+    assert_eq!(fake.used(), (0, 3));
+}
+
+#[tokio::test]
+async fn a_project_keeps_its_searches_and_history_needs_analytics() {
+    let fake = Fake::start().await;
+    fake.page(None, &["a", "b"], None).await;
+    fake.details(&["a", "b"]).await;
+    fake.sql("INSERT INTO projects (id, name) VALUES (1, 'One'), (2, 'Two')");
+    let token = CancellationToken::new();
+    let run = Run::new(&token, &|_| ());
+    for project in [1, 2, 2] {
+        fake.app
+            .search("roman roads", &filters(1), false, Some(project), &run)
+            .await
+            .unwrap();
+    }
+    assert_eq!(fake.used().0, 1);
+    for project in [1, 2] {
+        let ids = cache::project_video_ids(&fake.app.db().unwrap(), project).unwrap();
+        assert_eq!(ids, ["a", "b"]);
+    }
+    assert_eq!(fake.count("stats_history"), 0);
+
+    settings::set(&fake.app.db().unwrap(), "analytics", "on").unwrap();
+    fake.search(1, true).await.unwrap();
+    fake.search(1, true).await.unwrap();
+    let moments = cache::history(&fake.app.db().unwrap(), "a").unwrap();
+    assert_eq!((moments.len(), moments[0].views), (1, Some(10)));
+}
+
+#[tokio::test]
+async fn finds_similar_loaded_videos() {
+    let fake = Fake::start().await;
+    fake.sql(
+        "INSERT INTO videos (id, channel_id, title, description, fetched_at) VALUES
+         ('t', 'c', 'Roman roads explained', '', '2999-01-01T00:00:00Z'),
+         ('d', 'c', 'Bread', 'Sold next to roman roads', '2999-01-01T00:00:00Z'),
+         ('x', 'c', 'Cats', '', '2999-01-01T00:00:00Z')",
+    );
+    let connection = fake.app.db().unwrap();
+    let find = |text: &str| cache::matching(&connection, text, 10).unwrap();
+    assert_eq!(find("How were ROMAN roads built?"), ["t", "d"]);
+    assert!(find("\" OR * NEAR( -").is_empty());
+}
+
 /// Uses the key saved in the app: 2 searches and about 6 units.
 /// Run it with `npm run test:live`.
 #[tokio::test]
@@ -423,7 +584,9 @@ async fn live_youtube() {
     let token = CancellationToken::new();
     let run = Run::new(&token, &|_| ());
 
-    let result = app.search("roman roads", &filters(2), false, &run).await;
+    let result = app
+        .search("roman roads", &filters(2), false, None, &run)
+        .await;
     let result = result.unwrap_or_else(|error| panic!("search: {}", error.code));
     let videos = &result.details.videos;
     println!(

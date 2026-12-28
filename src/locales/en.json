@@ -234,5 +234,10 @@
     "timeoutHint": "Raise this for slow models on your own computer.",
     "answer": "Longest answer, in tokens",
     "answerHint": "0 lets the provider decide. Raise it if answers are cut off."
+  },
+  "notify": {
+    "newAlerts_one": "{{count}} new alert about a channel or search you follow",
+    "newAlerts_other": "{{count}} new alerts about channels and searches you follow",
+    "reminder": "Planned for today: {{title}}"
   }
 }

@@ -7,7 +7,8 @@ use rusqlite::{params, Connection, OptionalExtension, Row};
 use serde::Serialize;
 
 use crate::error::{AppError, Result};
-use crate::youtube::{Channel, Video};
+use crate::settings;
+use crate::youtube::{Channel, Comment, Video};
 
 /// YouTube's policy: refresh or delete after 30 days.
 const KEEP_DAYS: i64 = 30;
@@ -80,6 +81,7 @@ pub fn save_videos(
                 stamp(now),
             ],
         )?;
+        remember(&transaction, &v.id, v.views, None, now)?;
     }
     delete_gone(
         &transaction,
@@ -119,6 +121,7 @@ pub fn save_channels(
                 stamp(now),
             ],
         )?;
+        remember(&transaction, &c.id, c.views, c.subscribers, now)?;
     }
     delete_gone(
         &transaction,
@@ -128,6 +131,152 @@ pub fn save_channels(
     )?;
     transaction.commit()?;
     Ok(())
+}
+
+/// Keeps counts over time for Analytics, at most one per day.
+fn remember(
+    connection: &Connection,
+    id: &str,
+    views: Option<i64>,
+    subscribers: Option<i64>,
+    now: DateTime<Utc>,
+) -> Result<()> {
+    if settings::get(connection, "analytics")? == "on" {
+        connection.execute(
+            "INSERT INTO stats_history (item_id, fetched_at, views, subscribers)
+             SELECT ?1, ?2, ?3, ?4 WHERE NOT EXISTS (
+                 SELECT 1 FROM stats_history WHERE item_id = ?1 AND fetched_at > ?5
+             )",
+            params![
+                id,
+                stamp(now),
+                views,
+                subscribers,
+                stamp(now - Duration::hours(20))
+            ],
+        )?;
+    }
+    Ok(())
+}
+
+#[derive(Debug, Serialize)]
+pub struct Moment {
+    pub at: String,
+    pub views: Option<i64>,
+    pub subscribers: Option<i64>,
+}
+
+pub fn history(connection: &Connection, id: &str) -> Result<Vec<Moment>> {
+    let mut statement = connection.prepare(
+        "SELECT fetched_at, views, subscribers FROM stats_history
+         WHERE item_id = ?1 ORDER BY fetched_at",
+    )?;
+    let rows = statement.query_map([id], |row| {
+        Ok(Moment {
+            at: row.get(0)?,
+            views: row.get(1)?,
+            subscribers: row.get(2)?,
+        })
+    })?;
+    Ok(rows.collect::<rusqlite::Result<_>>()?)
+}
+
+/// Loaded videos with some of these words, best match first.
+pub fn matching(connection: &Connection, text: &str, limit: u32) -> Result<Vec<String>> {
+    // Quoted, so that nothing in the text is read as a search command.
+    let words: Vec<String> = text
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|word| word.chars().count() > 2)
+        .take(20)
+        .map(|word| format!("\"{word}\""))
+        .collect();
+    if words.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut statement = connection.prepare(
+        // A word in the title matters more than one in the description.
+        "SELECT v.id FROM videos_fts JOIN videos v ON v.rowid = videos_fts.rowid
+         WHERE videos_fts MATCH ?1 ORDER BY bm25(videos_fts, 10.0, 1.0) LIMIT ?2",
+    )?;
+    let rows = statement.query_map(params![words.join(" OR "), limit], |row| row.get(0))?;
+    Ok(rows.collect::<rusqlite::Result<_>>()?)
+}
+
+/// All videos found by the searches of a project.
+pub fn project_video_ids(connection: &Connection, project: i64) -> Result<Vec<String>> {
+    let mut statement = connection.prepare(
+        "SELECT video_id FROM search_results JOIN searches ON searches.id = search_id
+         WHERE project_id = ?1 GROUP BY video_id ORDER BY min(position), min(search_id)",
+    )?;
+    let rows = statement.query_map([project], |row| row.get(0))?;
+    Ok(rows.collect::<rusqlite::Result<_>>()?)
+}
+
+/// Puts a search into a project. A search that belongs elsewhere is copied.
+pub fn attach_search(connection: &mut Connection, search: i64, project: i64) -> Result<()> {
+    let transaction = connection.transaction()?;
+    let owner: Option<i64> = transaction.query_row(
+        "SELECT project_id FROM searches WHERE id = ?1",
+        [search],
+        |row| row.get(0),
+    )?;
+    if owner.is_none() {
+        transaction.execute(
+            "UPDATE searches SET project_id = ?2 WHERE id = ?1",
+            [search, project],
+        )?;
+    } else if owner != Some(project) {
+        transaction.execute(
+            "INSERT INTO searches (project_id, query, filters, pages, complete, created_at)
+             SELECT ?2, query, filters, pages, complete, created_at FROM searches WHERE id = ?1",
+            [search, project],
+        )?;
+        let copy = transaction.last_insert_rowid();
+        transaction.execute(
+            "INSERT INTO search_results (search_id, position, video_id, fetched_at)
+             SELECT ?2, position, video_id, fetched_at FROM search_results WHERE search_id = ?1",
+            [search, copy],
+        )?;
+    }
+    transaction.commit()?;
+    Ok(())
+}
+
+pub fn save_comments(
+    connection: &mut Connection,
+    video: &str,
+    comments: &[Comment],
+    now: DateTime<Utc>,
+) -> Result<()> {
+    let transaction = connection.transaction()?;
+    transaction.execute("DELETE FROM comments_cache WHERE video_id = ?1", [video])?;
+    for comment in comments {
+        transaction.execute(
+            "INSERT OR REPLACE INTO comments_cache (id, video_id, text, likes, fetched_at)
+             VALUES (?1, ?2, ?3, ?4, ?5)",
+            params![comment.id, video, comment.text, comment.likes, stamp(now)],
+        )?;
+    }
+    transaction.commit()?;
+    Ok(())
+}
+
+/// Comments loaded in the last 24 hours.
+pub fn comments(connection: &Connection, video: &str, now: DateTime<Utc>) -> Result<Vec<Comment>> {
+    let mut statement = connection.prepare(
+        "SELECT id, video_id, text, likes FROM comments_cache
+         WHERE video_id = ?1 AND fetched_at > ?2 ORDER BY likes DESC",
+    )?;
+    let since = stamp(now - Duration::hours(REUSE_HOURS));
+    let rows = statement.query_map(params![video, since], |row| {
+        Ok(Comment {
+            id: row.get(0)?,
+            video_id: row.get(1)?,
+            text: row.get(2)?,
+            likes: row.get(3)?,
+        })
+    })?;
+    Ok(rows.collect::<rusqlite::Result<_>>()?)
 }
 
 fn delete_gone<'a>(
@@ -352,13 +501,17 @@ pub fn due_for_refresh(
 
 /// Protects against a flood of IDs from the UI.
 pub fn check_ids(ids: &[String]) -> Result<()> {
+    check_many_ids(ids, 500)
+}
+
+pub fn check_many_ids(ids: &[String], most: usize) -> Result<()> {
     let valid = |id: &String| {
         (1..=64).contains(&id.len())
             && id
                 .bytes()
                 .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
     };
-    if ids.len() > 500 || !ids.iter().all(valid) {
+    if ids.len() > most || !ids.iter().all(valid) {
         return Err(AppError::new("invalid_request", "bad list of IDs"));
     }
     Ok(())

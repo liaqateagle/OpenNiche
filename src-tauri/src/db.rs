@@ -12,10 +12,18 @@ use crate::error::{AppError, Result};
 const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0001_initial.sql"),
     include_str!("../migrations/0002_search_complete.sql"),
+    include_str!("../migrations/0003_planner_and_alerts.sql"),
 ];
 
 /// Tables that fall under the 30-day rule. Each has a `fetched_at` column.
-pub const YOUTUBE_TABLES: [&str; 4] = ["videos", "channels", "search_results", "comments_cache"];
+pub const YOUTUBE_TABLES: [&str; 6] = [
+    "videos",
+    "channels",
+    "search_results",
+    "comments_cache",
+    "alerts",
+    "stats_history",
+];
 
 pub fn open(path: &Path) -> Result<Connection> {
     open_with(path, MIGRATIONS)

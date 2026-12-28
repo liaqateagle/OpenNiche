@@ -17,6 +17,8 @@ enum Rule {
     },
     /// A model name. Empty by default.
     Model,
+    /// Letters such as `PK` or `zh-Hans`. Empty by default.
+    Code,
     /// Set only together with a connection, see `ai_connect`.
     Address,
 }
@@ -49,6 +51,32 @@ fn rule(key: &str) -> Option<Rule> {
             default: 10_000,
         },
         // Minutes to wait for an answer. Local models can be slow.
+        "region" | "content_language" => Rule::Code,
+        "analytics" | "mcp" => Rule::Choice(&["off", "on"]),
+        "notifications" => Rule::Choice(&["on", "off"]),
+        // Hours of the day. The same hour twice means no quiet time.
+        "quiet_from" => Rule::Number {
+            min: 0,
+            max: 23,
+            default: 22,
+        },
+        "quiet_to" => Rule::Number {
+            min: 0,
+            max: 23,
+            default: 8,
+        },
+        // 0 means any time.
+        "search_days" => Rule::Number {
+            min: 0,
+            max: 36_500,
+            default: 0,
+        },
+        "search_length" => Rule::Choice(&["any", "short", "medium", "long"]),
+        "search_pages" => Rule::Number {
+            min: 1,
+            max: 5,
+            default: 1,
+        },
         "ai_timeout" => Rule::Number {
             min: 1,
             max: 60,
@@ -65,6 +93,8 @@ fn rule(key: &str) -> Option<Rule> {
             let provider = PROVIDERS.iter().find(|p| p.id == provider)?;
             match kind {
                 "ai_model" => Rule::Model,
+                // The user has seen what this provider will receive.
+                "ai_notice" => Rule::Choice(&["new", "seen"]),
                 "ai_address" if provider.own_address => Rule::Address,
                 _ => return None,
             }
@@ -82,8 +112,19 @@ fn names() -> impl Iterator<Item = String> {
         "unit_limit",
         "ai_timeout",
         "ai_answer_limit",
+        "region",
+        "content_language",
+        "analytics",
+        "mcp",
+        "notifications",
+        "quiet_from",
+        "quiet_to",
+        "search_days",
+        "search_length",
+        "search_pages",
     ];
     let models = PROVIDERS.iter().map(|p| format!("ai_model.{}", p.id));
+    let notices = PROVIDERS.iter().map(|p| format!("ai_notice.{}", p.id));
     let addresses = PROVIDERS
         .iter()
         .filter(|p| p.own_address)
@@ -92,6 +133,7 @@ fn names() -> impl Iterator<Item = String> {
         .into_iter()
         .map(String::from)
         .chain(models)
+        .chain(notices)
         .chain(addresses)
 }
 
@@ -104,7 +146,7 @@ fn default(key: &str) -> String {
             .and_then(|(_, id)| PROVIDERS.iter().find(|p| p.id == id))
             .map_or("", |p| p.base_url)
             .to_string(),
-        Some(Rule::Model) | None => String::new(),
+        Some(Rule::Model | Rule::Code) | None => String::new(),
     }
 }
 
@@ -118,6 +160,9 @@ fn is_valid(key: &str, value: &str) -> bool {
             value.len() <= 200
                 && value.chars().all(|c| c.is_ascii_graphic())
                 && !looks_like_a_key(value)
+        }
+        Some(Rule::Code) => {
+            value.len() <= 10 && value.bytes().all(|b| b.is_ascii_alphabetic() || b == b'-')
         }
         Some(Rule::Address) => crate::ai::parse_address(value).is_ok_and(|clean| clean == value),
         None => false,

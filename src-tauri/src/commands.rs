@@ -18,10 +18,14 @@ use zeroize::Zeroizing;
 
 use crate::ai::{self, Model, Provider, PROVIDERS};
 use crate::chat::{Answer, Task};
-use crate::engine::{Details, Estimate, Progress, Run, SearchResult, Uploads};
+use crate::engine::{
+    ChannelUploads, Comments, Details, Estimate, Progress, Run, SearchResult, Uploads,
+};
 use crate::error::{AppError, Result};
 use crate::quota::{self, Usage};
+use crate::records::{self, Import, Row};
 use crate::secrets::{Key, KeyStatus, Secrets};
+use crate::watch::{self, Checked};
 use crate::youtube::{self, Endpoint, SearchFilters};
 use crate::{cache, db, net, settings};
 
@@ -38,6 +42,7 @@ pub struct App {
     /// The wait before the first retry. It doubles each time.
     pub retry_wait: Duration,
     jobs: Mutex<HashMap<String, CancellationToken>>,
+    sent: Mutex<Vec<Sent>>,
 }
 
 impl App {
@@ -54,6 +59,7 @@ impl App {
             youtube_url: youtube::BASE_URL.to_string(),
             retry_wait: Duration::from_secs(1),
             jobs: Mutex::default(),
+            sent: Mutex::default(),
         }
     }
 
@@ -276,6 +282,8 @@ pub struct AppInfo {
     version: String,
     data_folder: String,
     data_bytes: i64,
+    /// The program itself, for the MCP setup text.
+    program: String,
 }
 
 // `async` runs these outside the main thread, so the window never freezes.
@@ -286,6 +294,7 @@ pub fn app_info(handle: AppHandle, app: State<App>) -> Result<AppInfo> {
         version: handle.package_info().version.to_string(),
         data_folder: app.folder.display().to_string(),
         data_bytes: db::size_in_bytes(&*app.db()?)?,
+        program: std::env::current_exe()?.display().to_string(),
     })
 }
 
@@ -344,12 +353,13 @@ pub async fn search_run(
     query: String,
     filters: SearchFilters,
     refresh: bool,
+    project: Option<i64>,
     progress: Channel<Progress>,
 ) -> Result<SearchResult> {
     let job = app.start_job(job)?;
     let report = |step| drop(progress.send(step));
-    app.search(&query, &filters, refresh, &Run::new(&job.token, &report))
-        .await
+    let run = Run::new(&job.token, &report);
+    app.search(&query, &filters, refresh, project, &run).await
 }
 
 #[tauri::command]
@@ -373,6 +383,227 @@ pub async fn videos_load(app: State<'_, App>, job: String, ids: Vec<String>) -> 
     let job = app.start_job(job)?;
     app.details(&ids, true, &Run::new(&job.token, &|_| ()))
         .await
+}
+
+/// Details that are already here. Never uses quota.
+#[tauri::command(async)]
+pub fn details_known(
+    app: State<App>,
+    videos: Vec<String>,
+    channels: Vec<String>,
+) -> Result<Details> {
+    for ids in [&videos, &channels] {
+        cache::check_many_ids(ids, 20_000)?;
+    }
+    let connection = app.db()?;
+    let videos = cache::videos(&connection, &videos)?;
+    let mut wanted = channels;
+    wanted.extend(videos.iter().map(|v| v.item.channel_id.clone()));
+    wanted.sort();
+    wanted.dedup();
+    Ok(Details {
+        channels: cache::channels(&connection, &wanted)?,
+        videos,
+    })
+}
+
+/// Loaded videos that are about the same thing. Never uses quota.
+#[tauri::command(async)]
+pub fn videos_match(app: State<App>, text: String, limit: u32) -> Result<Vec<String>> {
+    cache::matching(&*app.db()?, &text, limit.min(100))
+}
+
+#[tauri::command(async)]
+pub fn project_videos(app: State<App>, project: i64) -> Result<Vec<String>> {
+    cache::project_video_ids(&*app.db()?, project)
+}
+
+#[tauri::command(async)]
+pub fn stats_history(app: State<App>, id: String) -> Result<Vec<cache::Moment>> {
+    cache::history(&*app.db()?, &id)
+}
+
+#[tauri::command]
+pub async fn uploads_many(
+    app: State<'_, App>,
+    job: String,
+    channels: Vec<String>,
+    progress: Channel<Progress>,
+) -> Result<Vec<ChannelUploads>> {
+    cache::check_ids(&channels)?;
+    let job = app.start_job(job)?;
+    let report = |step| drop(progress.send(step));
+    app.many_uploads(&channels, &Run::new(&job.token, &report))
+        .await
+}
+
+#[tauri::command]
+pub async fn comments_load(
+    app: State<'_, App>,
+    job: String,
+    videos: Vec<String>,
+    progress: Channel<Progress>,
+) -> Result<Comments> {
+    cache::check_many_ids(&videos, 10)?;
+    let job = app.start_job(job)?;
+    let report = |step| drop(progress.send(step));
+    app.comments(&videos, &Run::new(&job.token, &report)).await
+}
+
+#[tauri::command]
+pub async fn channels_check(
+    app: State<'_, App>,
+    job: String,
+    channels: Vec<String>,
+    progress: Channel<Progress>,
+) -> Result<Checked> {
+    cache::check_ids(&channels)?;
+    let job = app.start_job(job)?;
+    let report = |step| drop(progress.send(step));
+    app.check_channels(&channels, &Run::new(&job.token, &report))
+        .await
+}
+
+#[derive(serde::Deserialize)]
+pub struct Filter {
+    column: String,
+    value: serde_json::Value,
+}
+
+#[tauri::command(async)]
+pub fn records_list(
+    app: State<App>,
+    table: String,
+    filter: Option<Filter>,
+) -> Result<Vec<serde_json::Value>> {
+    let filter = filter.as_ref().map(|f| (f.column.as_str(), &f.value));
+    records::list(&*app.db()?, &table, filter)
+}
+
+#[tauri::command(async)]
+pub fn records_change(
+    app: State<App>,
+    table: String,
+    save: Vec<Row>,
+    remove: Vec<i64>,
+) -> Result<Vec<i64>> {
+    records::change(&mut *app.db()?, &table, &save, &remove)
+}
+
+#[tauri::command(async)]
+pub fn project_import(app: State<App>, file: Import) -> Result<i64> {
+    records::import(&mut *app.db()?, file)
+}
+
+const FILE_TYPES: [&str; 4] = ["csv", "md", "json", "ics"];
+/// Larger than any shared project.
+const MAX_FILE: u64 = 5_000_000;
+
+/// Saves an export where the user chooses. Returns false when they close the dialog.
+#[tauri::command(async)]
+pub fn file_save(handle: AppHandle, name: String, kind: String, content: String) -> Result<bool> {
+    if !FILE_TYPES.contains(&kind.as_str()) {
+        return Err(AppError::new("invalid_request", "file type not allowed"));
+    }
+    let name: String = name
+        .chars()
+        .map(|c| if c.is_alphanumeric() { c } else { '-' })
+        .take(80)
+        .collect();
+    let chosen = handle
+        .dialog()
+        .file()
+        .add_filter(kind.to_uppercase(), &[&kind])
+        .set_file_name(format!("{name}.{kind}"))
+        .blocking_save_file();
+    let Some(target) = chosen.and_then(|file| file.into_path().ok()) else {
+        return Ok(false);
+    };
+    std::fs::write(target, content)?;
+    Ok(true)
+}
+
+/// Reads a shared project that the user chooses.
+#[tauri::command(async)]
+pub fn file_open(handle: AppHandle) -> Result<Option<String>> {
+    let chosen = handle
+        .dialog()
+        .file()
+        .add_filter("JSON", &["json"])
+        .blocking_pick_file();
+    let Some(file) = chosen.and_then(|file| file.into_path().ok()) else {
+        return Ok(None);
+    };
+    let invalid = |_| AppError::new("import_invalid", "not a text file");
+    if std::fs::metadata(&file)?.len() > MAX_FILE {
+        return Err(AppError::new("import_invalid", "file too large"));
+    }
+    String::from_utf8(std::fs::read(file)?)
+        .map(Some)
+        .map_err(invalid)
+}
+
+#[tauri::command(async)]
+pub fn notify(handle: AppHandle, app: State<App>, text: String) -> Result<()> {
+    watch::notify(&handle, &app, &text.chars().take(200).collect::<String>())
+}
+
+/// Opens a video or channel on YouTube.
+#[tauri::command(async)]
+pub fn youtube_open(handle: AppHandle, kind: String, id: String) -> Result<()> {
+    cache::check_ids(std::slice::from_ref(&id))?;
+    let url = match kind.as_str() {
+        "video" => format!("https://www.youtube.com/watch?v={id}"),
+        "channel" => format!("https://www.youtube.com/channel/{id}"),
+        _ => return Err(AppError::new("invalid_request", "unknown kind")),
+    };
+    handle
+        .opener()
+        .open_url(url, None::<&str>)
+        .map_err(|_| AppError::new("browser", "the browser did not open"))
+}
+
+/// Something that the browser extension sent, such as `openniche://video/ID`.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct Sent {
+    kind: &'static str,
+    id: String,
+}
+
+impl Sent {
+    fn parse(address: &str) -> Option<Self> {
+        let (kind, id) = address.strip_prefix("openniche://")?.split_once('/')?;
+        let id = id.trim_end_matches('/').to_string();
+        cache::check_ids(std::slice::from_ref(&id)).ok()?;
+        match (kind, id.len()) {
+            ("video", 11) => Some(Self { kind: "video", id }),
+            ("channel", 24) if id.starts_with("UC") => Some(Self {
+                kind: "channel",
+                id,
+            }),
+            _ => None,
+        }
+    }
+}
+
+impl App {
+    /// Any website can open such an address, so the UI asks before it saves.
+    pub fn receive(&self, address: &str) {
+        if let (Some(sent), Ok(mut waiting)) = (Sent::parse(address), self.sent.lock()) {
+            waiting.truncate(20);
+            waiting.push(sent);
+        }
+    }
+}
+
+/// Takes what arrived since the last call.
+#[tauri::command(async)]
+pub fn sent_take(app: State<App>) -> Result<Vec<Sent>> {
+    let mut waiting = app
+        .sent
+        .lock()
+        .map_err(|_| AppError::new("unknown", "an earlier operation failed"))?;
+    Ok(std::mem::take(&mut *waiting))
 }
 
 #[tauri::command(async)]
@@ -662,6 +893,22 @@ mod tests {
         assert_eq!(app.secrets.status(YOUTUBE).unwrap(), KeyStatus::None);
         assert_eq!(app.secrets.status("ai.custom").unwrap(), KeyStatus::None);
         assert_eq!(setting(&app, "ai_provider"), "none");
+    }
+
+    #[test]
+    fn reads_only_exact_extension_addresses() {
+        let video = Sent::parse("openniche://video/dQw4w9WgXcQ/").unwrap();
+        assert_eq!((video.kind, &*video.id), ("video", "dQw4w9WgXcQ"));
+        assert!(Sent::parse("openniche://channel/UC_x5XG1OV2P6uZZ5FSM9Ttw").is_some());
+        for bad in [
+            "openniche://video/",
+            "openniche://video/short",
+            "openniche://video/dQw4w9WgXc?",
+            "openniche://erase/dQw4w9WgXcQ",
+            "https://video/dQw4w9WgXcQ",
+        ] {
+            assert!(Sent::parse(bad).is_none(), "{bad}");
+        }
     }
 
     #[test]

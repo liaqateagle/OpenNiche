@@ -16,7 +16,8 @@ use crate::commands::{App, YOUTUBE};
 use crate::error::{AppError, Result};
 use crate::quota;
 use crate::secrets::Key;
-use crate::youtube::{self, Channel, ChannelName, Endpoint, SearchFilters, Video, BATCH};
+use crate::watch;
+use crate::youtube::{self, Channel, ChannelName, Comment, Endpoint, SearchFilters, Video, BATCH};
 
 const ATTEMPTS: u32 = 3;
 const MAX_QUERY: usize = 200;
@@ -34,6 +35,7 @@ pub enum Step {
     Searching,
     Videos,
     Channels,
+    Comments,
 }
 
 /// How a running job is stopped and how it reports back.
@@ -47,8 +49,8 @@ impl<'a> Run<'a> {
         Self { token, report }
     }
 
-    fn report(&self, step: Step, done: usize, total: usize) {
-        (self.report)(Progress { step, done, total });
+    pub fn report(&self, progress: Progress) {
+        (self.report)(progress);
     }
 
     pub async fn or_cancel<T>(&self, work: impl Future<Output = T>) -> Result<T> {
@@ -83,6 +85,20 @@ pub struct SearchResult {
     pub incomplete: Option<&'static str>,
     #[serde(flatten)]
     pub details: Details,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChannelUploads {
+    pub channel_id: String,
+    pub videos: Vec<Stored<Video>>,
+}
+
+#[derive(Debug, Default, Serialize)]
+pub struct Comments {
+    pub comments: Vec<Comment>,
+    /// Videos with comments turned off, or that no longer exist.
+    pub unavailable: Vec<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -168,6 +184,7 @@ impl App {
         query: &str,
         filters: &SearchFilters,
         refresh: bool,
+        project: Option<i64>,
         run: &Run<'_>,
     ) -> Result<SearchResult> {
         let (query, saved_filters) = prepare(query, filters)?;
@@ -175,6 +192,7 @@ impl App {
             let known = cache::recent_search(&*self.db()?, &query, &saved_filters, Utc::now())?;
             if let Some(search) = known {
                 let ids = cache::search_video_ids(&*self.db()?, search.id)?;
+                self.attach(search.id, project)?;
                 return Ok(SearchResult {
                     search_id: search.id,
                     searched_at: search.created_at,
@@ -196,6 +214,7 @@ impl App {
             &ids,
             Utc::now(),
         )?;
+        self.attach(search.id, project)?;
         Ok(SearchResult {
             search_id: search.id,
             searched_at: search.created_at,
@@ -203,6 +222,13 @@ impl App {
             incomplete,
             details: self.details(&ids, refresh, run).await?,
         })
+    }
+
+    fn attach(&self, search: i64, project: Option<i64>) -> Result<()> {
+        match project {
+            Some(project) => cache::attach_search(&mut *self.db()?, search, project),
+            None => Ok(()),
+        }
     }
 
     /// The IDs without repeats, the pages loaded, and why it stopped early.
@@ -217,7 +243,11 @@ impl App {
         let mut ids = Vec::new();
         let total = filters.pages as usize;
         for page in 0..filters.pages {
-            run.report(Step::Searching, page as usize, total);
+            run.report(Progress {
+                step: Step::Searching,
+                done: page as usize,
+                total,
+            });
             let body = match self.youtube(Endpoint::Search, &parameters, run).await {
                 Ok(body) => body,
                 // Searches are scarce, so pages that worked are kept.
@@ -247,7 +277,7 @@ impl App {
         Ok(Details { videos, channels })
     }
 
-    async fn load(&self, kind: Kind, ids: &[String], all: bool, run: &Run<'_>) -> Result<()> {
+    pub async fn load(&self, kind: Kind, ids: &[String], all: bool, run: &Run<'_>) -> Result<()> {
         let wanted = if all {
             ids.to_vec()
         } else {
@@ -258,7 +288,11 @@ impl App {
             Kind::Channels => (Endpoint::Channels, Step::Channels),
         };
         for (index, batch) in wanted.chunks(BATCH).enumerate() {
-            run.report(step, index * BATCH, wanted.len());
+            run.report(Progress {
+                step,
+                done: index * BATCH,
+                total: wanted.len(),
+            });
             let parameters = [("id", batch.join(",")), ("maxResults", BATCH.to_string())];
             let body = self.youtube(endpoint, &parameters, run).await?;
             // An answer without a list says nothing about deleted items.
@@ -285,7 +319,11 @@ impl App {
             return Err(AppError::new("invalid_request", "count not allowed"));
         }
         let name = ChannelName::parse(channel)?;
-        run.report(Step::Channels, 0, 1);
+        run.report(Progress {
+            step: Step::Channels,
+            done: 0,
+            total: 1,
+        });
         let body = self
             .youtube(Endpoint::Channels, &[name.parameter()], run)
             .await?;
@@ -309,6 +347,86 @@ impl App {
             channel,
             videos: cache::videos(&connection, &ids)?,
         })
+    }
+
+    /// The newest upload IDs of a channel whose details are known.
+    pub async fn upload_ids(&self, id: &str, count: usize, run: &Run<'_>) -> Result<Vec<String>> {
+        let known = cache::channels(&*self.db()?, &[id.to_string()])?;
+        let Some(channel) = known.first() else {
+            return Err(AppError::new("channel_not_found", "no such channel"));
+        };
+        match &channel.item.uploads_playlist {
+            Some(playlist) => self.playlist(playlist, count, run).await,
+            None => Ok(Vec::new()),
+        }
+    }
+
+    /// The last 50 uploads of several channels: about 2 units each.
+    pub async fn many_uploads(
+        &self,
+        channels: &[String],
+        run: &Run<'_>,
+    ) -> Result<Vec<ChannelUploads>> {
+        let channels = unique(channels.to_vec());
+        self.load(Kind::Channels, &channels, false, run).await?;
+        let mut result = Vec::new();
+        for (index, id) in channels.iter().enumerate() {
+            run.report(Progress {
+                step: Step::Channels,
+                done: index,
+                total: channels.len(),
+            });
+            let ids = match self.upload_ids(id, BATCH, run).await {
+                // A channel can disappear between two requests.
+                Err(error) if error.code == "channel_not_found" => Vec::new(),
+                other => other?,
+            };
+            let quiet = Run::new(run.token, &|_| ());
+            self.load(Kind::Videos, &ids, false, &quiet).await?;
+            result.push(ChannelUploads {
+                channel_id: id.clone(),
+                videos: cache::videos(&*self.db()?, &ids)?,
+            });
+        }
+        Ok(result)
+    }
+
+    /// The most relevant comments, up to 100 for each video and 1 unit each.
+    pub async fn comments(&self, videos: &[String], run: &Run<'_>) -> Result<Comments> {
+        let mut result = Comments::default();
+        for (index, video) in videos.iter().enumerate() {
+            run.report(Progress {
+                step: Step::Comments,
+                done: index,
+                total: videos.len(),
+            });
+            let known = cache::comments(&*self.db()?, video, Utc::now())?;
+            if !known.is_empty() {
+                result.comments.extend(known);
+                continue;
+            }
+            let parameters = [
+                ("videoId", video.clone()),
+                ("order", "relevance".to_string()),
+                ("maxResults", "100".to_string()),
+                ("textFormat", "plainText".to_string()),
+            ];
+            match self
+                .youtube(Endpoint::CommentThreads, &parameters, run)
+                .await
+            {
+                Ok(body) => {
+                    let found = youtube::read_comments(&body, video);
+                    cache::save_comments(&mut *self.db()?, video, &found, Utc::now())?;
+                    result.comments.extend(found);
+                }
+                Err(error) if matches!(error.code, "comments_off" | "youtube_not_found") => {
+                    result.unavailable.push(video.clone());
+                }
+                Err(error) => return Err(error),
+            }
+        }
+        Ok(result)
     }
 
     async fn playlist(&self, playlist: &str, count: usize, run: &Run<'_>) -> Result<Vec<String>> {
@@ -385,7 +503,11 @@ pub fn keep_fresh(handle: AppHandle) {
     tauri::async_runtime::spawn(async move {
         loop {
             // A failure, such as no internet, is tried again in the next hour.
-            let _ = handle.state::<App>().maintain().await;
+            let app = handle.state::<App>();
+            let _ = app.maintain().await;
+            if let Ok(count @ 1..) = app.check_followed().await {
+                let _ = watch::notify(&handle, &app, &watch::new_alerts_text(count));
+            }
             tokio::time::sleep(Duration::from_secs(3600)).await;
         }
     });

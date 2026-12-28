@@ -24,6 +24,7 @@ pub enum Endpoint {
     Channels,
     PlaylistItems,
     VideoCategories,
+    CommentThreads,
 }
 
 impl Endpoint {
@@ -34,12 +35,13 @@ impl Endpoint {
             Endpoint::Channels => "channels",
             Endpoint::PlaylistItems => "playlistItems",
             Endpoint::VideoCategories => "videoCategories",
+            Endpoint::CommentThreads => "commentThreads",
         }
     }
 
     fn parts(self) -> &'static str {
         match self {
-            Endpoint::Search | Endpoint::VideoCategories => "snippet",
+            Endpoint::Search | Endpoint::VideoCategories | Endpoint::CommentThreads => "snippet",
             Endpoint::Videos => "snippet,contentDetails,statistics,liveStreamingDetails",
             Endpoint::Channels => "snippet,contentDetails,statistics",
             Endpoint::PlaylistItems => "contentDetails",
@@ -104,6 +106,8 @@ fn check(response: &Response) -> Result<()> {
             AppError::new("youtube_key_restricted", "key limited to other places")
         } else if any(&["quotaExceeded", "dailyLimitExceeded"]) {
             AppError::new("quota_finished", "daily quota used")
+        } else if any(&["commentsDisabled"]) {
+            AppError::new("comments_off", "comments are off")
         } else if status == 404 {
             AppError::new("youtube_not_found", "status 404")
         } else if status == 429 || any(&["rateLimitExceeded", "userRateLimitExceeded"]) {
@@ -197,6 +201,30 @@ pub fn read_search(body: &Value) -> Vec<String> {
 pub fn read_playlist(body: &Value) -> Vec<String> {
     items(body)
         .filter_map(|item| text(&item["contentDetails"]["videoId"]))
+        .collect()
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Comment {
+    pub id: String,
+    pub video_id: String,
+    pub text: String,
+    pub likes: Option<i64>,
+}
+
+/// The author is left out: nobody needs it here.
+pub fn read_comments(body: &Value, video: &str) -> Vec<Comment> {
+    items(body)
+        .filter_map(|item| {
+            let snippet = &item["snippet"]["topLevelComment"]["snippet"];
+            Some(Comment {
+                id: text(&item["id"])?,
+                video_id: video.to_string(),
+                text: text(&snippet["textOriginal"]).or_else(|| text(&snippet["textDisplay"]))?,
+                likes: snippet["likeCount"].as_i64(),
+            })
+        })
         .collect()
 }
 
