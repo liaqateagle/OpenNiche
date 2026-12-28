@@ -2,17 +2,17 @@
 
 A free, open source desktop app for YouTube niche and topic research. You bring your own YouTube API key and AI provider. Your keys and saved research are stored on your computer. The app has no server: it contacts only YouTube and the AI provider you choose.
 
-> **Status: early development.** The app opens and remembers its settings, but research does not work yet. There are no installers yet. [plan.md](plan.md) shows what is coming.
+> **Status: early development.** You can connect YouTube and an AI provider, but research does not work yet. There are no installers yet. [plan.md](plan.md) shows what is coming.
 
 ## What it will do
 
 - Turn a broad interest into specific niches, each linked to real videos
 - Turn a niche into video topics with an angle, a hook and an outline
 - Search, filter and save videos, even without AI
-- Work with Groq, DeepSeek, OpenAI, OpenRouter, Gemini, Ollama or any OpenAI-compatible service
+- Work with Groq, Gemini, DeepSeek, OpenRouter, Claude, OpenAI, Ollama or any OpenAI-compatible service
 - Show what a search costs from your daily YouTube quota before it runs
 
-There are no accounts, plans, ads or tracking.
+There are no accounts, plans, ads or tracking. Read [PRIVACY.md](PRIVACY.md).
 
 ## Run it from source
 

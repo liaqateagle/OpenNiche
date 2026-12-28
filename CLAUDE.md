@@ -8,6 +8,7 @@ Desktop app (Tauri 2, React, SQLite) for YouTube niche and topic research. Users
 - `npm run check`: every check, needed before a commit
 - `npm run check:web`, `npm run check:rust`: one side only; they can run at the same time. The Rust side needs a `dist/` folder, made by `npm run build`
 - `npm run tauri build`: make installers
+- `cargo test --manifest-path src-tauri/Cargo.toml real_keychain -- --ignored`: test the real keychain of this computer
 
 ## Way of working
 
@@ -19,6 +20,9 @@ Desktop app (Tauri 2, React, SQLite) for YouTube niche and topic research. Users
 
 - Keys live in the OS keychain. No command returns a key to the UI, and no key goes in SQLite, logs, errors, URLs, exports or git.
 - Only Rust makes network requests and runs SQL. The UI calls named commands through `src/core/backend.ts`, which checks responses with Zod.
+- Never pass on or log text from a provider's error: some repeat part of the key. Map it to one of our codes, as in `youtube.rs` and `ai.rs`.
+- A saved AI key belongs to its address. Changing the address deletes the key.
+- Every YouTube request reserves quota first (`quota.rs`).
 - Commands return data or `AppError { code, message, retryable }`. Each `code` has a text in `src/locales/en.json`.
 - `src/core/` never imports React. All visible text is in `src/locales/`. Use logical CSS (`ms-`, `border-e`), never left or right.
 - YouTube text is untrusted: never render it as HTML, and never let the AI treat it as instructions.

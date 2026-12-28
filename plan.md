@@ -2,7 +2,7 @@
 
 > "OpenNiche" is a working name. Check that it is free before launch, and keep "YouTube" out of the final name.
 
-A free, open source desktop app for YouTube **niche research** and **topic research**. Users bring their own YouTube API key and their own AI provider (Groq, DeepSeek, OpenAI, OpenRouter, Gemini, Ollama or any OpenAI-compatible service). Everything is stored on their own computer.
+A free, open source desktop app for YouTube **niche research** and **topic research**. Users bring their own YouTube API key and their own AI provider (Groq, Gemini, DeepSeek, OpenRouter, Claude, OpenAI, Ollama or any OpenAI-compatible service). Everything is stored on their own computer.
 
 **Plan date:** 28 December 2026 (revision 2)
 
@@ -373,7 +373,8 @@ Every reference feature is listed, so nothing is missed. **Phase** is where we b
 
 **For the owner, in parallel (does not block coding)**
 - [ ] Send the four questions from section 4 and save the answers in `docs/policy.md`
-- [ ] Check that the name is free on GitHub, domains and app stores
+- [x] Check the name (28 December 2026): `openniche` is free as a GitHub account, on npm and crates.io, and as `openniche.app`. `openniche.com` and `openniche.org` belong to someone else. One small GitHub project, OpenNicheAudit, has a similar name and purpose for Instagram
+- [ ] Register the `openniche` GitHub account or organization, because the app ID `io.github.openniche` assumes it. Not checked: trademarks and app stores
 - [ ] Ask 3–5 creators how they do niche research today
 - [ ] Optional: run the main reference. It needs Docker, which is not installed on this computer
 
@@ -421,31 +422,35 @@ Every reference feature is listed, so nothing is missed. **Phase** is where we b
 **Study:** `.env.example`, `docs/self-hosting.md`, second repo's `src/set-key.js`
 
 #### 2.1 Key storage
-- [ ] Rust commands: save, delete, check if set
-- [ ] No command that returns a saved key to the UI
-- [ ] Clear message when Linux has no keychain service; offer keys for this session only
+- [x] Rust commands: save, delete, check if set
+- [x] No command that returns a saved key to the UI
+- [x] Clear message when Linux has no keychain service; offer keys for this session only
 
 #### 2.2 Onboarding
-- [ ] Welcome, in one sentence
-- [ ] Terms and privacy: YouTube Terms, Google Privacy Policy, our policy
-- [ ] YouTube key: steps with pictures, "Open Google Cloud" button, paste, **Test key**
-- [ ] AI provider: choose, paste, load models, **Test**
-- [ ] "Skip AI for now" still allows search and library
-- [ ] Advise restricting the key to YouTube Data API v3
+- [x] Welcome, in one sentence
+- [x] Terms and privacy: YouTube Terms, Google Privacy Policy, our policy
+- [x] YouTube key: numbered steps with a button for each Google page, paste, **Test and save**
+- [ ] Add pictures to the YouTube key steps (needs screenshots from a real Google account)
+- [x] AI provider: choose, paste, load models, **Test**
+- [x] Both keys can be skipped
+- [x] Advise restricting the key to YouTube Data API v3
 
 #### 2.3 Settings
 | Tab | Options |
 |---|---|
 | YouTube | Test, replace or delete key; quota today; daily safety limit |
-| AI | Provider, base URL, key, model, temperature, answer length, timeout |
-| Research | Region, language, period, length, results per search; the Analytics switch with its notice |
+| AI | Provider, address, key, model |
 | Data | Location, size, clear YouTube cache, backup, restore, delete everything |
-| App | Theme, language, notifications, update check |
-| About | Version, licenses, credits, policies, GitHub link |
+| App | Theme |
+| About | Version, license, policies |
+
+Other options are added together with the feature that uses them, so no switch does nothing: temperature, answer length and timeout in Phase 4; the Research tab with search defaults and the Analytics switch in Phase 5; notifications in Phase 9; language, update check and GitHub link before release.
 
 #### 2.4 Clear errors
-- [ ] Separate messages for wrong key, API not enabled, quota finished, key restriction and no internet
-- [ ] Each message says what to do next
+- [x] Separate messages for wrong key, API not enabled, quota finished, key restriction and no internet
+- [x] Each message says what to do next
+
+- [ ] The owner has connected YouTube and one AI provider with real keys
 
 **Done when:** a tester sets up both keys without help, and a search of logs, database and exports finds no key.
 
@@ -465,9 +470,9 @@ Every reference feature is listed, so nothing is missed. **Phase** is where we b
 
 #### 3.2 Quota meter
 Limits when this plan was written: **100 `search.list` calls a day**, plus **10,000 units** for most other methods. The calls we use cost 1 unit each. Check the [quota page](https://developers.google.com/youtube/v3/determine_quota_cost) before coding.
-- [ ] Count every attempt, and reset at midnight Pacific time
+- [x] Count every attempt, and reset at midnight Pacific time
 - [ ] Show the cost before running
-- [ ] Say that the count covers this app only, since the same key may be used elsewhere
+- [x] Say that the count covers this app only, since the same key may be used elsewhere
 
 | Action | Searches (of 100) | Units (of 10,000) |
 |---|---|---|
@@ -509,19 +514,21 @@ So searches run out first: about 20 Normal runs a day. These are estimates to co
 #### 4.1 Providers
 | Provider | Default base URL |
 |---|---|
-| Groq | `https://api.groq.com/openai/v1` |
+| Groq (free tier) | `https://api.groq.com/openai/v1` |
 | DeepSeek | `https://api.deepseek.com` |
 | OpenAI | `https://api.openai.com/v1` |
 | OpenRouter | `https://openrouter.ai/api/v1` |
-| Gemini | `https://generativelanguage.googleapis.com/v1beta/openai` |
+| Claude | `https://api.anthropic.com/v1`, with its own sign-in and message format |
+| Gemini (free tier) | `https://generativelanguage.googleapis.com/v1beta/openai` |
 | Ollama | `http://localhost:11434/v1` |
 | Custom | Entered by the user |
 
-- [ ] Check each URL in the provider's docs before coding
-- [ ] One shared connector for OpenAI-style chat, with small per-provider differences
-- [ ] Load model names from the provider; do not hard-code them. Allow manual entry.
-- [ ] Keep a separate key per provider, and never send one provider's key to another
-- [ ] Require HTTPS except for localhost
+- [x] Check each URL with the real service (done in Phase 2)
+- [ ] Temperature is optional per model: current Claude models refuse it
+- [ ] One shared connector for OpenAI-style chat, with small per-provider differences, and one for Claude
+- [x] Load model names from the provider; do not hard-code them. Allow manual entry.
+- [x] Keep a separate key per provider, and never send one provider's key to another
+- [x] Require HTTPS except for localhost
 
 #### 4.2 Structured answers
 - [ ] Ask for JSON, check it with Zod, retry once with the error, then show a clear failure
