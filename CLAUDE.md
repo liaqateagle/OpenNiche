@@ -9,13 +9,14 @@ Desktop app (Tauri 2, React, SQLite) for YouTube niche and topic research. Users
 - `npm run check`: every check, needed before a commit
 - `npm run check:web`, `npm run check:rust`: one side only; they can run at the same time. The Rust side needs a `dist/` folder, made by `npm run build`
 - `npm run test:live`: test with the owner's real YouTube key. It uses 2 searches, so only the owner runs it, or you when asked
-- `npm run tauri build`: make installers
+- `npm run tauri build`: make installers. Releases have only the Windows installer, built on the owner's computer. Other systems build it themselves
 - `cargo test --manifest-path src-tauri/Cargo.toml real_keychain -- --ignored`: test the real keychain of this computer
 
 ## Way of working
 
 - Commit locally in small steps. Tick boxes in `plan.md` only when true. All phases are built; the owner tests at the end (decision of 28 December 2026).
 - Push only when the owner asks.
+- Save GitHub Actions time: run checks on this computer first, and start the workflows for all systems only when the owner asks.
 - `reference/` holds the studied projects. It is never committed. Record borrowed code in `THIRD_PARTY_NOTICES.md`.
 
 ## Rules

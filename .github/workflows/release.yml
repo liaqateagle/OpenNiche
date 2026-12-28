@@ -1,10 +1,11 @@
-# Push a tag such as v0.1.0. This builds the installers and makes a draft
-# release, which a maintainer checks and publishes by hand.
-name: Release
+# Not needed for a normal release: the Windows installer is built on the owner's
+# computer and uploaded with `gh release create`. This starts only by hand, to save
+# GitHub Actions time. Choose a version tag that has no release yet. It builds the
+# installers for all systems and makes a draft release to check and publish.
+name: Release for all systems
 
 on:
-  push:
-    tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: read
