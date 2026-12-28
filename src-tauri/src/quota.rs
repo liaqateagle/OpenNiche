@@ -11,7 +11,6 @@ use crate::settings;
 /// `search.list` has its own daily limit. Everything else shares the units.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Cost {
-    #[allow(dead_code, reason = "used by search in phase 3")]
     Search,
     Units(u32),
 }

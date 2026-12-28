@@ -9,7 +9,13 @@ use crate::error::{AppError, Result};
 
 /// Migrations in order. The position (starting at 1) is the schema version.
 /// Never edit a migration that has been released; add a new one.
-const MIGRATIONS: &[&str] = &[include_str!("../migrations/0001_initial.sql")];
+const MIGRATIONS: &[&str] = &[
+    include_str!("../migrations/0001_initial.sql"),
+    include_str!("../migrations/0002_search_complete.sql"),
+];
+
+/// Tables that fall under the 30-day rule. Each has a `fetched_at` column.
+pub const YOUTUBE_TABLES: [&str; 4] = ["videos", "channels", "search_results", "comments_cache"];
 
 pub fn open(path: &Path) -> Result<Connection> {
     open_with(path, MIGRATIONS)
@@ -77,7 +83,8 @@ fn automatic_copy(path: &Path, label: &str) -> PathBuf {
     path.with_extension(format!("{label}.backup.db"))
 }
 
-/// Writes a complete copy as one plain file.
+/// Writes a copy of the user's work as one plain file. YouTube data is left
+/// out: a file on disk cannot follow the 30-day rule.
 pub fn save_copy(connection: &Connection, target: &Path) -> Result<()> {
     // Written under another name first, so a failure cannot damage a good file.
     let mut name = target.as_os_str().to_owned();
@@ -89,6 +96,7 @@ pub fn save_copy(connection: &Connection, target: &Path) -> Result<()> {
     {
         let mut copy = Connection::open(&part)?;
         copy_all(connection, &mut copy)?;
+        delete_youtube_data(&mut copy)?;
         // Without WAL there are no extra files next to the copy.
         copy.pragma_update(None, "journal_mode", "DELETE")?;
     }
@@ -170,14 +178,21 @@ pub fn erase(connection: &mut Connection, path: &Path) -> Result<()> {
 
 /// Deletes everything that came from YouTube and keeps the user's own work.
 pub fn clear_youtube(connection: &mut Connection) -> Result<()> {
-    let transaction = connection.transaction()?;
-    transaction.execute_batch(
-        "DELETE FROM videos; DELETE FROM channels;
-         DELETE FROM search_results; DELETE FROM comments_cache;",
-    )?;
-    transaction.commit()?;
-    connection.execute_batch("VACUUM")?;
+    delete_youtube_data(connection)?;
     connection.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))?;
+    Ok(())
+}
+
+fn delete_youtube_data(connection: &mut Connection) -> Result<()> {
+    let transaction = connection.transaction()?;
+    for table in YOUTUBE_TABLES {
+        if transaction.table_exists(None, table)? {
+            transaction.execute(&format!("DELETE FROM {table}"), [])?;
+        }
+    }
+    transaction.commit()?;
+    // Removes the deleted text from the file itself.
+    connection.execute_batch("VACUUM")?;
     Ok(())
 }
 

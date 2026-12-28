@@ -534,6 +534,7 @@ dependencies = [
  "iana-time-zone",
  "js-sys",
  "num-traits",
+ "serde",
  "wasm-bindgen",
  "windows-link 0.2.1",
 ]
@@ -2690,6 +2691,7 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.27",
  "tokio",
+ "tokio-util",
  "url",
  "windows-native-keyring-store",
  "zbus-secret-service-keyring-store",

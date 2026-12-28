@@ -1,6 +1,8 @@
 mod ai;
+mod cache;
 mod commands;
 mod db;
+mod engine;
 mod error;
 mod net;
 mod quota;
@@ -26,6 +28,7 @@ pub fn run() {
         .setup(|app| {
             let folder = app.path().app_local_data_dir()?;
             app.manage(commands::App::open(folder));
+            engine::keep_fresh(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -37,6 +40,11 @@ pub fn run() {
             commands::youtube_connect,
             commands::youtube_test,
             commands::youtube_disconnect,
+            commands::search_estimate,
+            commands::search_run,
+            commands::channel_uploads,
+            commands::videos_load,
+            commands::job_cancel,
             commands::ai_connect,
             commands::ai_disconnect,
             commands::data_backup,

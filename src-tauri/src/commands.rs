@@ -1,33 +1,42 @@
 //! Everything the UI can ask for. Commands never return a key.
 
-use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::collections::{BTreeMap, HashMap};
+use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
+use std::time::Duration;
 
 use chrono::Utc;
 use reqwest::Client;
 use rusqlite::Connection;
 use serde::Serialize;
+use tauri::ipc::Channel;
 use tauri::{AppHandle, State};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
+use tokio_util::sync::CancellationToken;
 use zeroize::Zeroizing;
 
 use crate::ai::{self, Model, Provider, PROVIDERS};
+use crate::engine::{Details, Estimate, Progress, Run, SearchResult, Uploads};
 use crate::error::{AppError, Result};
-use crate::quota::{self, Cost, Usage};
+use crate::quota::{self, Usage};
 use crate::secrets::{Key, KeyStatus, Secrets};
-use crate::{db, net, settings, youtube};
+use crate::youtube::{self, Endpoint, SearchFilters};
+use crate::{cache, db, net, settings};
 
-const YOUTUBE: &str = "youtube";
+pub const YOUTUBE: &str = "youtube";
 
 pub struct App {
     folder: PathBuf,
     /// The database, or the reason it could not be opened. The app still
     /// starts in that case, so the user sees an explanation, not a crash.
     connection: Result<Mutex<Connection>>,
-    secrets: Secrets,
-    client: Client,
+    pub secrets: Secrets,
+    pub client: Client,
+    pub youtube_url: String,
+    /// The wait before the first retry. It doubles each time.
+    pub retry_wait: Duration,
+    jobs: Mutex<HashMap<String, CancellationToken>>,
 }
 
 impl App {
@@ -35,20 +44,52 @@ impl App {
         Self::with_secrets(folder, Secrets::open())
     }
 
-    fn with_secrets(folder: PathBuf, secrets: Secrets) -> Self {
+    pub fn with_secrets(folder: PathBuf, secrets: Secrets) -> Self {
         Self {
-            connection: db::open(&folder.join("openniche.db")).map(Mutex::new),
+            connection: Self::open_database(&folder).map(Mutex::new),
             folder,
             secrets,
             client: net::client(),
+            youtube_url: youtube::BASE_URL.to_string(),
+            retry_wait: Duration::from_secs(1),
+            jobs: Mutex::default(),
         }
+    }
+
+    /// Old YouTube data is deleted here, before any screen can show it.
+    fn open_database(folder: &Path) -> Result<Connection> {
+        let mut connection = db::open(&folder.join("openniche.db"))?;
+        cache::clean_up(&mut connection, Utc::now())?;
+        Ok(connection)
+    }
+
+    /// Registers a job so that `job_cancel` can stop it.
+    fn start_job(&self, id: String) -> Result<Job<'_>> {
+        let token = CancellationToken::new();
+        let mut jobs = self.jobs()?;
+        if id.is_empty() || id.len() > 64 || jobs.contains_key(&id) {
+            return Err(AppError::new("invalid_request", "bad job name"));
+        }
+        jobs.insert(id.clone(), token.clone());
+        drop(jobs);
+        Ok(Job {
+            app: self,
+            id,
+            token,
+        })
+    }
+
+    fn jobs(&self) -> Result<MutexGuard<'_, HashMap<String, CancellationToken>>> {
+        self.jobs
+            .lock()
+            .map_err(|_| AppError::new("unknown", "an earlier operation failed"))
     }
 
     fn path(&self) -> PathBuf {
         self.folder.join("openniche.db")
     }
 
-    fn db(&self) -> Result<MutexGuard<'_, Connection>> {
+    pub fn db(&self) -> Result<MutexGuard<'_, Connection>> {
         self.connection
             .as_ref()
             .map_err(Clone::clone)?
@@ -56,18 +97,16 @@ impl App {
             .map_err(|_| AppError::new("database", "an earlier operation failed"))
     }
 
-    /// Tests a key with one real request, which costs 1 unit.
-    async fn test_youtube(&self, base_url: &str, key: &Key) -> Result<()> {
-        let reservation = quota::reserve(&mut *self.db()?, Utc::now(), Cost::Units(1))?;
-        let result = youtube::test_key(&self.client, base_url, key).await;
-        if result.as_ref().is_err_and(|error| error.code == "offline") {
-            quota::refund(&*self.db()?, reservation)?;
-        }
-        result
+    /// Tests a key with the cheapest real request: one category, 1 unit.
+    async fn test_youtube(&self, key: &Key) -> Result<()> {
+        let parameters = [("id", "1".to_string())];
+        self.youtube_once(key, Endpoint::VideoCategories, &parameters)
+            .await
+            .map(|_| ())
     }
 
-    async fn connect_youtube(&self, base_url: &str, key: &Key, session_only: bool) -> Result<()> {
-        match self.test_youtube(base_url, key).await {
+    async fn connect_youtube(&self, key: &Key, session_only: bool) -> Result<()> {
+        match self.test_youtube(key).await {
             // Google checked the key before it complained about the amount.
             Err(error) if !matches!(error.code, "quota_finished" | "rate_limited") => Err(error),
             _ => self.secrets.save(YOUTUBE, key, session_only),
@@ -142,11 +181,12 @@ impl App {
         Ok(())
     }
 
-    fn restore(&self, file: &std::path::Path) -> Result<()> {
+    fn restore(&self, file: &Path) -> Result<()> {
         let own: Vec<_> = PROVIDERS.iter().filter(|p| p.own_address).collect();
         let addresses = || -> Result<Vec<String>> { own.iter().map(|p| self.address(p)).collect() };
         let before = addresses()?;
         db::restore(&mut *self.db()?, &self.path(), file)?;
+        cache::clean_up(&mut *self.db()?, Utc::now())?;
         // A backup from someone else could point a saved key at their server.
         for ((provider, old), new) in own.iter().zip(before).zip(addresses()?) {
             if old != new {
@@ -189,6 +229,21 @@ impl App {
             youtube,
             providers,
         })
+    }
+}
+
+/// Forgets the job when it ends, in any way.
+struct Job<'a> {
+    app: &'a App,
+    id: String,
+    token: CancellationToken,
+}
+
+impl Drop for Job<'_> {
+    fn drop(&mut self) {
+        if let Ok(mut jobs) = self.app.jobs.lock() {
+            jobs.remove(&self.id);
+        }
     }
 }
 
@@ -252,19 +307,75 @@ pub fn quota_get(app: State<App>) -> Result<Usage> {
 #[tauri::command]
 pub async fn youtube_connect(app: State<'_, App>, key: String, session_only: bool) -> Result<()> {
     let key = Key::parse(&Zeroizing::new(key))?;
-    app.connect_youtube(youtube::BASE_URL, &key, session_only)
-        .await
+    app.connect_youtube(&key, session_only).await
 }
 
 #[tauri::command]
 pub async fn youtube_test(app: State<'_, App>) -> Result<()> {
     let key = app.secrets.get(YOUTUBE)?;
-    app.test_youtube(youtube::BASE_URL, &key).await
+    app.test_youtube(&key).await
 }
 
 #[tauri::command(async)]
 pub fn youtube_disconnect(app: State<App>) -> Result<()> {
     app.secrets.delete(YOUTUBE)
+}
+
+/// What a search would use, before it runs.
+#[tauri::command(async)]
+pub fn search_estimate(
+    app: State<App>,
+    query: String,
+    filters: SearchFilters,
+    refresh: bool,
+) -> Result<Estimate> {
+    app.estimate_search(&query, &filters, refresh)
+}
+
+#[tauri::command]
+pub async fn search_run(
+    app: State<'_, App>,
+    job: String,
+    query: String,
+    filters: SearchFilters,
+    refresh: bool,
+    progress: Channel<Progress>,
+) -> Result<SearchResult> {
+    let job = app.start_job(job)?;
+    let report = |step| drop(progress.send(step));
+    app.search(&query, &filters, refresh, &Run::new(&job.token, &report))
+        .await
+}
+
+#[tauri::command]
+pub async fn channel_uploads(
+    app: State<'_, App>,
+    job: String,
+    channel: String,
+    count: u32,
+    progress: Channel<Progress>,
+) -> Result<Uploads> {
+    let job = app.start_job(job)?;
+    let report = |step| drop(progress.send(step));
+    app.uploads(&channel, count, &Run::new(&job.token, &report))
+        .await
+}
+
+/// Loads details again, for items whose YouTube data was deleted.
+#[tauri::command]
+pub async fn videos_load(app: State<'_, App>, job: String, ids: Vec<String>) -> Result<Details> {
+    cache::check_ids(&ids)?;
+    let job = app.start_job(job)?;
+    app.details(&ids, true, &Run::new(&job.token, &|_| ()))
+        .await
+}
+
+#[tauri::command(async)]
+pub fn job_cancel(app: State<App>, job: String) -> Result<()> {
+    if let Some(token) = app.jobs()?.get(&job) {
+        token.cancel();
+    }
+    Ok(())
 }
 
 #[tauri::command]
@@ -402,7 +513,7 @@ mod tests {
 
     #[tokio::test]
     async fn youtube_key_is_saved_only_when_it_works() {
-        let (app, _folder) = app();
+        let (mut app, _folder) = app();
         for (status, reason, saved) in [
             (400, "API_KEY_INVALID", KeyStatus::None),
             // Used up, but the key itself is right.
@@ -416,9 +527,8 @@ mod tests {
                         .json_body(json!({ "error": { "errors": [{ "reason": reason }] } }));
                 })
                 .await;
-            let _ = app
-                .connect_youtube(&server.base_url(), &key("K"), false)
-                .await;
+            app.youtube_url = server.base_url();
+            let _ = app.connect_youtube(&key("K"), false).await;
             assert_eq!(app.secrets.status(YOUTUBE).unwrap(), saved);
         }
         assert_eq!(units(&app), 2);
@@ -426,11 +536,9 @@ mod tests {
 
     #[tokio::test]
     async fn a_request_that_never_left_costs_nothing() {
-        let (app, _folder) = app();
-        let error = app
-            .connect_youtube("http://127.0.0.1:9", &key("K"), false)
-            .await
-            .unwrap_err();
+        let (mut app, _folder) = app();
+        app.youtube_url = "http://127.0.0.1:9".into();
+        let error = app.connect_youtube(&key("K"), false).await.unwrap_err();
         assert_eq!(error.code, "offline");
         assert_eq!(units(&app), 0);
     }
