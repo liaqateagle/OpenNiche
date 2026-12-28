@@ -17,6 +17,7 @@ use tokio_util::sync::CancellationToken;
 use zeroize::Zeroizing;
 
 use crate::ai::{self, Model, Provider, PROVIDERS};
+use crate::chat::{Answer, Task};
 use crate::engine::{Details, Estimate, Progress, Run, SearchResult, Uploads};
 use crate::error::{AppError, Result};
 use crate::quota::{self, Usage};
@@ -113,11 +114,19 @@ impl App {
         }
     }
 
-    fn address(&self, provider: &Provider) -> Result<String> {
+    pub fn address(&self, provider: &Provider) -> Result<String> {
         if provider.own_address {
             settings::get(&*self.db()?, &format!("ai_address.{}", provider.id))
         } else {
             Ok(provider.base_url.to_string())
+        }
+    }
+
+    pub fn ai_key(&self, provider: &Provider) -> Result<Option<Key>> {
+        match self.secrets.get(&provider.secret_name()) {
+            Ok(key) => Ok(Some(key)),
+            Err(error) if error.code == "key_missing" => Ok(None),
+            Err(error) => Err(error),
         }
     }
 
@@ -140,11 +149,7 @@ impl App {
         let moved = address != saved_address;
         // A saved key belongs to its address and is never sent to a new one.
         let saved_key = if new_key.is_none() && !moved {
-            match self.secrets.get(&provider.secret_name()) {
-                Ok(key) => Some(key),
-                Err(error) if error.code == "key_missing" => None,
-                Err(error) => return Err(error),
-            }
+            self.ai_key(provider)?
         } else {
             None
         };
@@ -392,6 +397,12 @@ pub async fn ai_connect(
         .transpose()?;
     app.connect_ai(ai::provider(&provider)?, key, address, session_only)
         .await
+}
+
+#[tauri::command]
+pub async fn ai_ask(app: State<'_, App>, job: String, task: Task) -> Result<Answer> {
+    let job = app.start_job(job)?;
+    app.ask_ai(&task, &Run::new(&job.token, &|_| ())).await
 }
 
 #[tauri::command(async)]

@@ -1,5 +1,5 @@
 //! AI providers: who they are, how to sign in, and which models they offer.
-//! Sending prompts comes in phase 4.
+//! `chat.rs` sends the prompts.
 
 use reqwest::{Client, RequestBuilder};
 use serde::Serialize;
@@ -11,7 +11,7 @@ use crate::net::{self, retryable, Response};
 use crate::secrets::Key;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Style {
+pub enum Style {
     /// `Authorization: Bearer`, used by OpenAI and compatible services.
     OpenAi,
     /// Claude: `x-api-key` and a version header.
@@ -22,7 +22,7 @@ enum Style {
 pub struct Provider {
     pub id: &'static str,
     pub base_url: &'static str,
-    style: Style,
+    pub style: Style,
     pub needs_key: bool,
     /// The user can enter the address.
     pub own_address: bool,
@@ -138,7 +138,7 @@ pub async fn models(
     Ok(models)
 }
 
-fn sign(request: RequestBuilder, provider: &Provider, key: Option<&Key>) -> RequestBuilder {
+pub fn sign(request: RequestBuilder, provider: &Provider, key: Option<&Key>) -> RequestBuilder {
     match (provider.style, key) {
         (Style::OpenAi, Some(key)) => request.bearer_auth(key.expose()),
         (Style::OpenAi, None) => request,
@@ -177,7 +177,7 @@ fn model(entry: &Value) -> Option<Model> {
 }
 
 /// The provider's own text is never passed on: some repeat part of the key.
-fn check(response: &Response) -> Result<()> {
+pub fn check(response: &Response) -> Result<()> {
     let status = response.status.as_u16();
     if response.status.is_success() {
         return Ok(());

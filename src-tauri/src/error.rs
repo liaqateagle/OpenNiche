@@ -5,11 +5,14 @@ use serde::Serialize;
 /// `code` is a stable identifier that the UI translates. `message` is a short
 /// technical detail and must never contain keys, URLs or raw server responses.
 #[derive(Debug, Clone, Serialize, thiserror::Error)]
+#[serde(rename_all = "camelCase")]
 #[error("{code}: {message}")]
 pub struct AppError {
     pub code: &'static str,
     pub message: String,
     pub retryable: bool,
+    /// Seconds to wait, when a service says so.
+    pub retry_after: Option<u64>,
 }
 
 pub type Result<T> = std::result::Result<T, AppError>;
@@ -20,6 +23,7 @@ impl AppError {
             code,
             message: message.into(),
             retryable: false,
+            retry_after: None,
         }
     }
 }
@@ -31,9 +35,8 @@ impl From<rusqlite::Error> for AppError {
             Some(rusqlite::ErrorCode::DatabaseBusy | rusqlite::ErrorCode::DatabaseLocked)
         );
         Self {
-            code: "database",
-            message: error.to_string(),
             retryable,
+            ..Self::new("database", error.to_string())
         }
     }
 }

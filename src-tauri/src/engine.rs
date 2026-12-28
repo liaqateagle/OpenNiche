@@ -51,7 +51,7 @@ impl<'a> Run<'a> {
         (self.report)(Progress { step, done, total });
     }
 
-    async fn or_cancel<T>(&self, work: impl Future<Output = T>) -> Result<T> {
+    pub async fn or_cancel<T>(&self, work: impl Future<Output = T>) -> Result<T> {
         self.token
             .run_until_cancelled(work)
             .await

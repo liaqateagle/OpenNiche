@@ -1,5 +1,6 @@
 mod ai;
 mod cache;
+mod chat;
 mod commands;
 mod db;
 mod engine;
@@ -46,6 +47,7 @@ pub fn run() {
             commands::videos_load,
             commands::job_cancel,
             commands::ai_connect,
+            commands::ai_ask,
             commands::ai_disconnect,
             commands::data_backup,
             commands::data_restore,

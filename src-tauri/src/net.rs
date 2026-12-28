@@ -22,6 +22,8 @@ pub struct Response {
     pub status: StatusCode,
     /// `Null` when the body is not JSON.
     pub body: Value,
+    /// Seconds from the `Retry-After` header.
+    pub retry_after: Option<u64>,
 }
 
 /// Sends a request. Errors never include the address, because it could hold
@@ -29,10 +31,17 @@ pub struct Response {
 pub async fn send(request: RequestBuilder) -> Result<Response> {
     let response = request.send().await.map_err(|error| failure(&error))?;
     let status = response.status();
+    let retry_after = response
+        .headers()
+        .get(reqwest::header::RETRY_AFTER)
+        .and_then(|value| value.to_str().ok()?.trim().parse::<f64>().ok())
+        .filter(|seconds| (0.0..=1_000_000.0).contains(seconds))
+        .map(|seconds| seconds.ceil() as u64);
     let bytes = response.bytes().await.map_err(|error| failure(&error))?;
     Ok(Response {
         status,
         body: serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+        retry_after,
     })
 }
 

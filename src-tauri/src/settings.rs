@@ -13,6 +13,7 @@ enum Rule {
     Number {
         min: u32,
         max: u32,
+        default: u32,
     },
     /// A model name. Empty by default.
     Model,
@@ -37,10 +38,27 @@ fn rule(key: &str) -> Option<Rule> {
             "custom",
         ]),
         // Google's daily limits. The user can choose lower ones.
-        "search_limit" => Rule::Number { min: 0, max: 100 },
+        "search_limit" => Rule::Number {
+            min: 0,
+            max: 100,
+            default: 100,
+        },
         "unit_limit" => Rule::Number {
             min: 1,
             max: 10_000,
+            default: 10_000,
+        },
+        // Minutes to wait for an answer. Local models can be slow.
+        "ai_timeout" => Rule::Number {
+            min: 1,
+            max: 60,
+            default: 5,
+        },
+        // Tokens. 0 leaves it to the provider.
+        "ai_answer_limit" => Rule::Number {
+            min: 0,
+            max: 128_000,
+            default: 0,
         },
         _ => {
             let (kind, provider) = key.split_once('.')?;
@@ -62,6 +80,8 @@ fn names() -> impl Iterator<Item = String> {
         "ai_provider",
         "search_limit",
         "unit_limit",
+        "ai_timeout",
+        "ai_answer_limit",
     ];
     let models = PROVIDERS.iter().map(|p| format!("ai_model.{}", p.id));
     let addresses = PROVIDERS
@@ -78,7 +98,7 @@ fn names() -> impl Iterator<Item = String> {
 fn default(key: &str) -> String {
     match rule(key) {
         Some(Rule::Choice(values)) => values[0].to_string(),
-        Some(Rule::Number { max, .. }) => max.to_string(),
+        Some(Rule::Number { default, .. }) => default.to_string(),
         Some(Rule::Address) => key
             .split_once('.')
             .and_then(|(_, id)| PROVIDERS.iter().find(|p| p.id == id))
@@ -91,7 +111,7 @@ fn default(key: &str) -> String {
 fn is_valid(key: &str, value: &str) -> bool {
     match rule(key) {
         Some(Rule::Choice(values)) => values.contains(&value),
-        Some(Rule::Number { min, max }) => value
+        Some(Rule::Number { min, max, .. }) => value
             .parse::<u32>()
             .is_ok_and(|number| (min..=max).contains(&number) && number.to_string() == value),
         Some(Rule::Model) => {
