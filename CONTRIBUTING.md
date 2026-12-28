@@ -9,7 +9,7 @@ Thank you for helping. Bug reports, ideas, documentation, translations and code 
 
 ## Set up
 
-Follow [Install](README.md#install) in the README. Before you open a pull request, run:
+Install the tools and get the code as in [macOS and Linux](README.md#macos-and-linux) in the README. Start the app with `npm run app`. Before you open a pull request, run:
 
 ```sh
 npm run check

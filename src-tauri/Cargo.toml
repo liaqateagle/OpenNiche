@@ -1,6 +1,6 @@
 [package]
 name = "openniche"
-version = "0.0.1"
+version = "0.1.0"
 description = "Free, open source desktop app for YouTube niche and topic research"
 license = "GPL-3.0-only"
 edition = "2021"

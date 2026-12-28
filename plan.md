@@ -1,12 +1,12 @@
 # OpenNiche: Build Plan
 
-> "OpenNiche" is a working name. Check that it is free before launch, and keep "YouTube" out of the final name.
+> The name is OpenNiche (decided 28 December 2026).
 
 A free, open source desktop app for YouTube **niche research** and **topic research**. Users bring their own YouTube API key and their own AI provider (Groq, Gemini, DeepSeek, OpenRouter, Claude, OpenAI, Ollama or any OpenAI-compatible service). Everything is stored on their own computer.
 
 **Plan date:** 28 December 2026 (revision 2)
 
-**How it is shared:** source code on GitHub plus ready-made installers. Each user adds their own keys and runs the app for personal use. There is no server and no shared key.
+**How it is shared:** source code on GitHub plus a ready-made Windows installer. Users of macOS and Linux build it themselves. Each user adds their own keys and runs the app for personal use. There is no server and no shared key.
 
 ### Decisions made
 
@@ -62,7 +62,7 @@ Stop at the end of the phase and tell me how to test it.
 
 ## 2. Product rules
 
-1. **Free forever.** No accounts, plans, ads, paywalls or tracking.
+1. **Free forever.** No accounts, plans, paywalls or tracking, and no ads from others. The only promotion is one page, More tools, with the owner's own apps (decided 28 December 2026). It loads nothing, and no other screen promotes them.
 2. **Open source.** Our code is GPL-3.0. Anyone who distributes a changed version must share its source.
 3. **Local first.** No server of ours. Data goes only to YouTube and the AI provider the user picked.
 4. **Keys are safe.** They live in the operating system's keychain, never in SQLite, logs or exports.
@@ -928,6 +928,6 @@ If time is short, protect this path: **keys → search → niches → topics →
 
 ## 11. Decisions still open
 
-- [ ] Final name and icon
+- [x] Final name: OpenNiche
 - [ ] YouTube's answers to the four questions
 - [ ] Who maintains releases and holds the update signing key

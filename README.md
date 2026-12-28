@@ -11,13 +11,13 @@ Free and open source, for Windows, macOS and Linux.
 [![CI](https://github.com/liaqateagle/OpenNiche/actions/workflows/ci.yml/badge.svg)](https://github.com/liaqateagle/OpenNiche/actions/workflows/ci.yml)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-0b6b5d)](LICENSE)
 
-[How to use it](docs/guides/how-to-use.md) · [Install](#install) · [All guides](docs/guides/README.md) · [Report a problem](https://github.com/liaqateagle/OpenNiche/issues)
+[How to use it](docs/guides/how-to-use.md) · [Install](#install) · [All guides](docs/guides/README.md) · [More tools](#turn-your-plan-into-a-video) · [Report a problem](https://github.com/liaqateagle/OpenNiche/issues)
 
 <img src="docs/images/home.png" alt="The Home page shows the videos you are working on and what to do next" width="820" />
 
 </div>
 
-> **Before the first release:** there are no installers yet. For now, you [start the app from its source code](#install).
+> **New:** version 0.1.0 is the first release. [Download it for Windows](https://github.com/liaqateagle/OpenNiche/releases/latest), or [build it yourself](#macos-and-linux) on macOS and Linux.
 
 ## How it works
 
@@ -58,6 +58,19 @@ The pictures show made-up data. [See every page in the full guide.](docs/guides/
 
 ## Install
 
+### Windows
+
+1. Open the [latest release](https://github.com/liaqateagle/OpenNiche/releases/latest) and download the file that ends in `-setup.exe`.
+2. Open the file and follow the steps.
+
+Windows may warn you, because the installer is not signed yet. [What to do then](docs/guides/problems.md#windows-warns-about-the-installer).
+
+The app then helps you connect YouTube and an AI.
+
+### macOS and Linux
+
+There is no ready-made installer, so you build the app on your own computer. This also works on Windows.
+
 1. Install [Git](https://git-scm.com/downloads), [Node.js](https://nodejs.org) 22 or newer, [Rust](https://rustup.rs) and the [Tauri system requirements](https://v2.tauri.app/start/prerequisites/).
 2. Run:
 
@@ -65,17 +78,33 @@ The pictures show made-up data. [See every page in the full guide.](docs/guides/
    git clone https://github.com/liaqateagle/OpenNiche.git
    cd OpenNiche
    npm install
-   npm run app
+   npm run tauri build
    ```
 
-The first start takes several minutes. The app then helps you connect YouTube and an AI.
+3. Find the installer in `src-tauri/target/release/bundle` and open it.
 
-Only want to look? Run `npm run demo` instead of `npm run app`. It opens in your browser with made-up data and needs no Rust and no keys.
+This takes several minutes. To start the app without an installer, run `npm run app`.
+
+Only want to look? Run `npm run demo` after `npm install`. It opens in your browser with made-up data and needs no Rust and no keys.
+
+## Turn your plan into a video
+
+OpenNiche helps you decide what to make. These other apps from the same maker help you make it:
+
+| For                | App                                              | What it does                                                              |
+| ------------------ | ------------------------------------------------ | ------------------------------------------------------------------------- |
+| The voice          | **[Musa TTS](https://musatts.com/offer)**        | Turns your script into a natural voice on your own computer               |
+| The video          | **[Vid Optimus](https://vidoptimus.com/offer)**  | Turns your script into a finished video with pictures, voice and captions |
+| Shorts             | **[ClipSonic](https://clipsonic.app/offer)**     | Finds the best moments in a long video and makes Shorts with captions     |
+| Text and subtitles | **[ScribeForge](https://scribeforge.app/offer)** | Turns speech into text and subtitles in more than 100 languages           |
+
+They are separate apps for Windows and Mac. All of them can be tried for free, and the full versions cost money. OpenNiche is free and works without them.
 
 ## Your privacy
 
 - Your research stays on your computer, and your keys are kept in its password store.
-- There is no OpenNiche server, no account, no ads and no tracking.
+- There is no OpenNiche server, no account and no tracking.
+- The only promotion is one page, **More tools**, about our other apps. It loads nothing from the internet.
 - The app contacts only YouTube and the AI you choose.
 
 Read more in [Privacy](PRIVACY.md) and [Terms](TERMS.md).

@@ -2,9 +2,9 @@
 
 This project follows [Semantic Versioning](https://semver.org). Before 1.0, any version can change how things work.
 
-## Unreleased
+## 0.1.0 (28 December 2026)
 
-First version, not released yet.
+The first version. There is an installer for Windows. On macOS and Linux, build the app yourself.
 
 - Find a niche from an interest or from your own channel, with the real videos behind it
 - Get video ideas from your niche, viewers' comments or another language, and check if an idea exists already
@@ -16,3 +16,4 @@ First version, not released yet.
 - Optional estimates, off by default and clearly marked
 - Backups, project files to share, a browser extension and an MCP server for AI assistants
 - A guide with pictures of every page
+- A page about our other apps for creators

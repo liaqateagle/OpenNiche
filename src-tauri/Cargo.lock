@@ -2831,7 +2831,7 @@ dependencies = [
 
 [[package]]
 name = "openniche"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "apple-native-keyring-store",
  "chrono",

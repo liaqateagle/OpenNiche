@@ -15,9 +15,15 @@
 | Details are not on this computer                | YouTube data is deleted after 30 days. Press **Load details again**                                                  |
 | The key could not be kept in the password store | On Linux, install and unlock a keyring such as GNOME Keyring or KWallet. Or use the key only until you close the app |
 
-## Windows or macOS warns about the installer
+## Windows warns about the installer
 
-The installers are not signed yet, so your system does not know who made them. Check that you downloaded the file from this project's release page, and compare its checksum with `SHA256SUMS.txt` there. If you prefer, [build the app from source](../../README.md#install).
+The installer is not signed yet, so Windows does not know who made it.
+
+1. Check that you downloaded the file from [this project's release page](https://github.com/liaqateagle/OpenNiche/releases).
+2. To be sure that the file is complete and unchanged, run `Get-FileHash` with the name of the file in PowerShell. Compare the result with `SHA256SUMS.txt` on the release page.
+3. In the blue Windows message, press **More info**, then **Run anyway**.
+
+If you prefer, [build the app from source](../../README.md#install).
 
 ## Report a problem
 
