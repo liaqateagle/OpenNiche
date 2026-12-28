@@ -1,6 +1,6 @@
 # From nothing to your first script
 
-OpenNiche follows the way of a creator: **My niche → My ideas → My videos**. The first time takes about 15 minutes and uses 5 of your 100 free searches of the day. The menu entry **Help** explains every page and word.
+OpenNiche follows the way of a creator: **My niche → My ideas → My videos**. The first time takes about 15 minutes and uses 5 of your 100 free searches of the day. The menu entry **Help** explains every page and word. For pictures and more detail, read [How to use OpenNiche](how-to-use.md).
 
 ## 1. Find your niche
 

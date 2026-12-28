@@ -4,6 +4,8 @@ A free, open source desktop app for YouTube niche and topic research. You bring 
 
 > **Status: before the first release.** All main parts are built and are being tested with real accounts. There are no installers to download yet, so you need to run it from source.
 
+![The Home page shows the videos you are working on and what to do next](docs/images/home.png)
+
 ## What it does
 
 - Turn a broad interest into specific niches, each linked to real videos
@@ -19,20 +21,36 @@ There are no accounts, plans, ads or tracking. Read [PRIVACY.md](PRIVACY.md) and
 
 Optional estimates, such as how a video compares with its channel, are off until you turn them on. YouTube has not approved them, and the app explains the risk first.
 
+## How it works
+
+| 1. Find your niche                                                                                                         | 2. Pick an idea                                                                                        |
+| -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| ![Three niches to choose from](docs/images/niche-choose.png)                                                               | ![New video ideas](docs/images/ideas-new.png)                                                          |
+| Type what you like, or paste the link of your channel. The app searches YouTube and shows small subjects with real videos. | Get 10 ideas for your niche. Press **Make this video** on the one you like, and save others for later. |
+
+| 3. Make the video                                                                               | Look around on YouTube                                          |
+| ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| ![The plan of a video](docs/images/video-plan.png)                                              | ![Search results](docs/images/search-results.png)               |
+| Go through title, plan, script and check. The AI writes a first version, and you make it yours. | Search any subject, save good videos and follow other channels. |
+
+The pictures show made-up data. **[Read the full guide with pictures of every page](docs/guides/how-to-use.md).**
+
 ## Guides
 
-[Get a YouTube key](docs/guides/youtube-key.md) · [Choose an AI](docs/guides/ai-providers.md) · [From nothing to your first script](docs/guides/first-research.md) · [Problems](docs/guides/problems.md)
+[How to use OpenNiche](docs/guides/how-to-use.md) · [Get a YouTube key](docs/guides/youtube-key.md) · [Choose an AI](docs/guides/ai-providers.md) · [From nothing to your first script](docs/guides/first-research.md) · [Problems](docs/guides/problems.md)
 
 ## Run it from source
 
 You need [Node.js](https://nodejs.org) 22 or newer, [Rust](https://rustup.rs), and the [Tauri system requirements](https://v2.tauri.app/start/prerequisites/) for your computer.
 
 ```sh
+git clone https://github.com/liaqateagle/OpenNiche.git
+cd OpenNiche
 npm install
 npm run app
 ```
 
-The first start takes a few minutes because Rust compiles everything once. To look at the screens with made-up data and without keys or Rust, run `npm run demo`.
+The first start takes a few minutes because Rust compiles everything once. The app then helps you connect YouTube and an AI. To look at the screens with made-up data and without keys or Rust, run `npm run demo`.
 
 ## Help build it
 

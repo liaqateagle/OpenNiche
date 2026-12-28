@@ -13,4 +13,5 @@ First version, not released yet.
 - Planner with briefs, titles, a checklist, transcripts, a calendar and reminders
 - Channel pages, followed channels and searches, and alerts
 - Optional Analytics with clearly marked estimates
+- A guide with pictures of every page
 - Shared project files, a browser extension and an MCP server for AI assistants

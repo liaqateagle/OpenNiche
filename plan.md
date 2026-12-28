@@ -867,7 +867,7 @@ Do 13.1–13.4 in a small form before v0.1, then complete them before v1.0.
 
 #### 13.2 Security
 - [x] Dependency updates and `npm audit` in CI
-- [ ] Turn on secret scanning in the GitHub settings
+- [x] Turn on secret scanning in the GitHub settings
 - [x] Review Tauri permissions, content policy and imports: the UI has no permission of its own, only our commands
 - [x] `SECURITY.md` with a private way to report problems
 
@@ -880,7 +880,7 @@ Do 13.1–13.4 in a small form before v0.1, then complete them before v1.0.
 
 #### 13.4 Documents
 - [x] `README.md` and `npm run demo`
-- [ ] Screenshots in the README
+- [x] Screenshots in the README, and a guide with pictures of every page
 - [x] Guides: YouTube key, AI providers with Ollama, first research, common errors
 - [x] `PRIVACY.md`, `TERMS.md`, `THIRD_PARTY_NOTICES.md`, `CHANGELOG.md`
 
