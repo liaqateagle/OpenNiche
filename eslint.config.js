@@ -3,7 +3,7 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
-  { ignores: ['dist', 'reference', 'src-tauri'] },
+  { ignores: ['dist', 'site-dist', 'reference', 'src-tauri'] },
   js.configs.recommended,
   tseslint.configs.strict,
   reactHooks.configs.flat.recommended,
@@ -13,7 +13,7 @@ export default tseslint.config(
   },
   // `void` marks actions without input, as in TanStack Query.
   { rules: { '@typescript-eslint/no-invalid-void-type': 'off' } },
-  { files: ['scripts/**'], languageOptions: { globals: { process: 'readonly' } } },
+  { files: ['scripts/**'], languageOptions: { globals: { process: 'readonly', URL: 'readonly' } } },
   {
     files: ['src/core/**'],
     rules: {

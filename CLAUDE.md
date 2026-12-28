@@ -9,6 +9,7 @@ Desktop app (Tauri 2, React, SQLite) for YouTube niche and topic research. Users
 - `npm run check`: every check, needed before a commit
 - `npm run check:web`, `npm run check:rust`: one side only; they can run at the same time. The Rust side needs a `dist/` folder, made by `npm run build`
 - `npm run test:live`: test with the owner's real YouTube key. It uses 2 searches, so only the owner runs it, or you when asked
+- `npm run site`: build the website in `site-dist/` from `site/`, the guides and the questions in the README. `npm run site -- publish` puts it online (branch `gh-pages`); do this only when the owner asks, and after the release that `package.json` names
 - `npm run tauri build`: make installers. Releases have only the Windows installer, built on the owner's computer. Other systems build it themselves
 - `cargo test --manifest-path src-tauri/Cargo.toml real_keychain -- --ignored`: test the real keychain of this computer
 

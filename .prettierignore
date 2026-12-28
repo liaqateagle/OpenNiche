@@ -1,4 +1,5 @@
 dist
+site-dist
 reference
 src-tauri
 package-lock.json

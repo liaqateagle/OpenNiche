@@ -11,7 +11,7 @@ Free and open source, for Windows, macOS and Linux.
 [![CI](https://github.com/liaqateagle/OpenNiche/actions/workflows/ci.yml/badge.svg)](https://github.com/liaqateagle/OpenNiche/actions/workflows/ci.yml)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-0b6b5d)](LICENSE)
 
-[How to use it](docs/guides/how-to-use.md) · [Install](#install) · [All guides](docs/guides/README.md) · [More tools](#turn-your-plan-into-a-video) · [Report a problem](https://github.com/liaqateagle/OpenNiche/issues)
+[Website](https://liaqateagle.github.io/OpenNiche/) · [How to use it](docs/guides/how-to-use.md) · [Install](#install) · [All guides](docs/guides/README.md) · [More tools](#turn-your-plan-into-a-video) · [Report a problem](https://github.com/liaqateagle/OpenNiche/issues)
 
 <img src="docs/images/home.png" alt="The Home page shows the videos you are working on and what to do next" width="820" />
 
