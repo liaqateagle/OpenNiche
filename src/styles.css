@@ -49,7 +49,8 @@ body {
   font-size: 0.9375rem;
 }
 
-:focus-visible {
+/* Headings and page areas that only code can focus need no outline. */
+:focus-visible:not([tabindex='-1']) {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }

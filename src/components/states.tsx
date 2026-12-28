@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toBackendError } from '../core/backend'
 import en from '../locales/en.json'
@@ -23,6 +24,25 @@ export function EmptyState({ title, text }: { title: string; text: string }) {
       <h2 className="font-semibold">{title}</h2>
       <p className="text-muted mx-auto mt-2 max-w-md">{text}</p>
     </div>
+  )
+}
+
+/** What went wrong and what to do next, for the place where it happened. */
+export function ErrorText({ error }: { error: unknown }) {
+  const { t } = useTranslation()
+  const { code } = toBackendError(error)
+  return (
+    <p role="alert" className="text-danger">
+      {t(`error.${hasText(code) ? code : 'unknown'}`)}
+    </p>
+  )
+}
+
+export function SuccessText({ children }: { children: ReactNode }) {
+  return (
+    <p role="status" className="text-accent">
+      {children}
+    </p>
   )
 }
 

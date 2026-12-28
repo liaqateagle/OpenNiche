@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router'
 import { ErrorState, Loading } from '../components/states'
 import { HomePage } from '../features/home/HomePage'
+import { OnboardingPage } from '../features/onboarding/OnboardingPage'
 import { SettingsPage } from '../features/settings/SettingsPage'
 import { UpcomingPage } from '../features/upcoming/UpcomingPage'
 import './i18n'
@@ -40,6 +41,7 @@ function Screens() {
       </main>
     )
   }
+  if (settings.data.onboarding === 'pending') return <OnboardingPage settings={settings.data} />
   return (
     <HashRouter>
       <Routes>
@@ -50,7 +52,7 @@ function Screens() {
           <Route path="library" element={<UpcomingPage page="library" />} />
           <Route path="channels" element={<UpcomingPage page="channels" />} />
           <Route path="planner" element={<UpcomingPage page="planner" />} />
-          <Route path="settings" element={<SettingsPage theme={settings.data.theme} />} />
+          <Route path="settings/:tab?" element={<SettingsPage settings={settings.data} />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
