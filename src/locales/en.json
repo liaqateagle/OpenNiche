@@ -1,0 +1,50 @@
+{
+  "nav": {
+    "label": "Main menu",
+    "skip": "Skip to content",
+    "home": "Home",
+    "niches": "Niches",
+    "topics": "Topics",
+    "library": "Library",
+    "channels": "Channels",
+    "planner": "Planner",
+    "settings": "Settings"
+  },
+  "home": {
+    "title": "Find a niche worth making videos about",
+    "intro": "OpenNiche helps you explore YouTube niches and turn them into video topics. Your keys and saved research are stored on this computer.",
+    "early": "This is an early development version. The app opens and remembers your settings, but research is not ready yet."
+  },
+  "upcoming": {
+    "title": "Not built yet",
+    "niches": "Here you will turn a broad interest into a shortlist of specific niches, each linked to real videos.",
+    "topics": "Here you will turn a niche into video ideas with an angle, a hook and an outline.",
+    "library": "Here you will keep saved videos and channels with your own notes, folders and tags.",
+    "channels": "Here you will look at channels and follow the ones you care about.",
+    "planner": "Here you will turn a topic into a brief and give it a date."
+  },
+  "settings": {
+    "theme": "Theme",
+    "themeSystem": "Same as system",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "saveFailed": "Your choice could not be saved. It will be lost when you close the app.",
+    "about": "About",
+    "version": "Version",
+    "dataFolder": "Data folder",
+    "license": "License",
+    "licenseText": "Free and open source, GPL-3.0"
+  },
+  "state": {
+    "loading": "Loading…",
+    "retry": "Try again"
+  },
+  "error": {
+    "title": "Something went wrong",
+    "database": "The app's database could not be read. Close the app and open it again. If it still fails, check that the disk is not full.",
+    "database_too_new": "Your data was saved by a newer version of OpenNiche. Install the latest version to open it. Nothing was changed.",
+    "storage": "The app could not use its data folder. Check that the disk is not full and that you are allowed to write to it.",
+    "not_in_app": "This page only works inside the OpenNiche desktop app. Start it with “npm run app”.",
+    "unknown": "An unexpected problem stopped this action. Try again, or restart the app."
+  }
+}

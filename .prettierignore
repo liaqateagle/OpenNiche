@@ -1,0 +1,5 @@
+dist
+reference
+src-tauri
+package-lock.json
+plan.md
