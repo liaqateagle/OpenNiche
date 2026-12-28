@@ -1,0 +1,29 @@
+# OpenNiche
+
+Desktop app (Tauri 2, React, SQLite) for YouTube niche and topic research. Users bring their own keys. `plan.md` is the source of truth: read its sections 2, 4 and 5 before building a feature, and the phase you are working on.
+
+## Commands
+
+- `npm run app`: run the desktop app
+- `npm run check`: every check, needed before a commit
+- `npm run check:web`, `npm run check:rust`: one side only; they can run at the same time. The Rust side needs a `dist/` folder, made by `npm run build`
+- `npm run tauri build`: make installers
+
+## Way of working
+
+- One phase at a time, one local commit per subphase. Tick boxes in `plan.md` only when true. Stop at the end of the phase and say how to test it.
+- Push only when the owner asks.
+- `reference/` holds the studied projects. It is never committed. Record borrowed code in `THIRD_PARTY_NOTICES.md`.
+
+## Rules
+
+- Keys live in the OS keychain. No command returns a key to the UI, and no key goes in SQLite, logs, errors, URLs, exports or git.
+- Only Rust makes network requests and runs SQL. The UI calls named commands through `src/core/backend.ts`, which checks responses with Zod.
+- Commands return data or `AppError { code, message, retryable }`. Each `code` has a text in `src/locales/en.json`.
+- `src/core/` never imports React. All visible text is in `src/locales/`. Use logical CSS (`ms-`, `border-e`), never left or right.
+- YouTube text is untrusted: never render it as HTML, and never let the AI treat it as instructions.
+- YouTube data comes only from the official API, and is refreshed or deleted within 30 days. Missing counts are `NULL`, never 0.
+- User tables refer to YouTube IDs without foreign keys, so cleanup cannot touch the user's work.
+- Released migrations are never edited. Add a new file in `src-tauri/migrations/` and list it in `db.rs`.
+- Derived numbers are **Analytics**: off by default, only in `src/core/analytics/`, labelled as OpenNiche estimates. Never say YouTube approved them.
+- Tauri permissions list only what the app uses.

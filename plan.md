@@ -386,27 +386,29 @@ Every reference feature is listed, so nothing is missed. **Phase** is where we b
 **Goal:** an empty app that opens on all three systems.
 
 #### 1.1 Project setup
-- [ ] Tauri 2, React, TypeScript strict and Vite
-- [ ] ESLint, Prettier, `cargo fmt`, `clippy`, Vitest
-- [ ] One command, `npm run check`, runs every check
-- [ ] Add GPL-3.0 `LICENSE`, `README.md`, `.editorconfig`, `CLAUDE.md`, `THIRD_PARTY_NOTICES.md`
-- [ ] Add `CONTRIBUTING.md`, `SECURITY.md`, code of conduct, issue and pull request templates
+- [x] Tauri 2, React, TypeScript strict and Vite
+- [x] ESLint, Prettier, `cargo fmt`, `clippy`, Vitest
+- [x] One command, `npm run check`, runs every check
+- [x] Add GPL-3.0 `LICENSE`, `README.md`, `.editorconfig`, `CLAUDE.md`, `THIRD_PARTY_NOTICES.md`
+- [x] Add `CONTRIBUTING.md`, `SECURITY.md`, code of conduct, issue and pull request templates
 
 #### 1.2 App shell
-- [ ] Sidebar: **Home, Niches, Topics, Library, Channels, Planner, Settings**
-- [ ] Light, dark and system themes; keyboard navigation; window size remembered
-- [ ] Shared parts: button, input, card, empty state, error state. Table, dialog and toast are added with the first screen that needs them
-- [ ] i18next with English files; a test fails if a translation key is missing
+- [x] Sidebar: **Home, Niches, Topics, Library, Channels, Planner, Settings**
+- [x] Light, dark and system themes; keyboard navigation; window size remembered
+- [x] Shared parts: button, card, loading, empty state, error state. Input, table, dialog and toast are added with the first screen that needs them
+- [x] i18next with English files; a missing translation key is a type error
 
 #### 1.3 Database
-- [ ] SQLite in the app data folder, numbered migrations, foreign keys on, WAL mode
-- [ ] Tables from section 6
-- [ ] Backup before each migration
-- [ ] Tests for a new install and an upgrade
+- [x] SQLite in the app data folder, numbered migrations, foreign keys on, WAL mode
+- [x] Tables from section 6
+- [x] Backup before each migration
+- [x] Tests for a new install and an upgrade
 
 #### 1.4 Automation
-- [ ] GitHub Actions: lint, types and tests on each pull request
-- [ ] Test builds for Windows, macOS and Linux
+- [x] GitHub Actions: lint, types and tests on each pull request
+- [x] Test builds for Windows, macOS and Linux are set up
+- [ ] First CI run is green on all three (after the repo is on GitHub)
+- [ ] Turn on private vulnerability reporting in the GitHub repo settings, because `SECURITY.md` relies on it
 
 **Done when:** the app opens on Windows and keeps its theme after restart, all checks pass, and CI is ready to build all three systems once the repo is on GitHub.
 
